@@ -1,0 +1,616 @@
+# =========================================================
+# COMPLETE LINEAR REGRESSION TEMPLATE FOR ML LAB ESE
+# =========================================================
+#
+# THIS CODE CONTAINS:
+# ✔ DATA PREPROCESSING
+# ✔ NULL VALUE HANDLING
+# ✔ CATEGORICAL ENCODING
+# ✔ FEATURE SCALING
+# ✔ MODEL TRAINING
+# ✔ EVALUATION METRICS
+# ✔ VISUALIZATION
+# ✔ COMMENTS FOR ALL POSSIBLE EXAM CASES
+#
+# JUST MODIFY ACCORDING TO EXAM DATASET
+#
+# =========================================================
+
+
+# =========================================================
+# 1. IMPORT LIBRARIES
+# =========================================================
+
+# pandas -> dataset handling
+import pandas as pd
+
+# numpy -> mathematical calculations
+import numpy as np
+
+# matplotlib -> plotting graphs
+import matplotlib.pyplot as plt
+
+# seaborn -> heatmap visualization
+import seaborn as sns
+
+# sklearn libraries
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+
+# preprocessing
+from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import MinMaxScaler
+from sklearn.preprocessing import LabelEncoder
+
+# missing value handling
+from sklearn.impute import SimpleImputer
+
+# evaluation metrics
+from sklearn.metrics import (
+    r2_score,
+    mean_squared_error,
+    mean_absolute_error
+)
+
+# =========================================================
+# 2. LOAD DATASET
+# =========================================================
+
+# ---------------------------------------------------------
+# CASE 1 : CSV FILE
+# ---------------------------------------------------------
+
+# df = pd.read_csv("student.csv")
+
+# ---------------------------------------------------------
+# CASE 2 : EXCEL FILE
+# ---------------------------------------------------------
+
+# df = pd.read_excel("student.xlsx")
+
+# ---------------------------------------------------------
+# CASE 3 : PRACTICE DATASET
+# ---------------------------------------------------------
+
+data = {
+    "Hours": [1,2,3,4,5,6,7,8,9,10],
+    "Attendance": [60,65,70,72,75,80,85,90,95,98],
+    "Assignments": [1,2,2,3,3,4,4,5,5,6],
+    "Gender": ["M","F","M","F","M","M","F","M","F","M"],
+    "Marks": [15,20,30,35,50,55,65,75,85,95]
+}
+
+df = pd.DataFrame(data)
+
+print("\n===== ORIGINAL DATASET =====\n")
+print(df)
+
+# =========================================================
+# 3. BASIC INFORMATION
+# =========================================================
+
+# ---------------------------------------------------------
+# info()
+# shows:
+# - number of rows
+# - number of columns
+# - datatype
+# ---------------------------------------------------------
+
+print("\n===== DATASET INFO =====\n")
+print(df.info())
+
+# ---------------------------------------------------------
+# isnull().sum()
+# shows null values in each column
+# ---------------------------------------------------------
+
+print("\n===== NULL VALUES =====\n")
+print(df.isnull().sum())
+
+# =========================================================
+# 4. FEATURES AND TARGET
+# =========================================================
+
+# ---------------------------------------------------------
+# TARGET COLUMN = OUTPUT COLUMN
+#
+# Examples:
+# price
+# salary
+# marks
+# tip
+# house_price
+# etc.
+# ---------------------------------------------------------
+
+# ---------------------------------------------------------
+# CHANGE "Marks" IF EXAMINER GIVES
+# DIFFERENT OUTPUT COLUMN
+# ---------------------------------------------------------
+
+X = df.drop("Marks", axis=1)
+
+y = df["Marks"]
+
+# =========================================================
+# 5. HANDLE CATEGORICAL DATA
+# =========================================================
+
+# ---------------------------------------------------------
+# CATEGORICAL DATA = TEXT DATA
+#
+# Examples:
+# Male/Female
+# Yes/No
+# Mumbai/Pune
+# Science/Commerce
+# ---------------------------------------------------------
+
+# =========================================================
+# METHOD 1 : LABEL ENCODING
+# =========================================================
+#
+# Converts text into numbers
+#
+# Example:
+# Male -> 1
+# Female -> 0
+#
+# USE WHEN:
+# only one text column exists
+#
+# ---------------------------------------------------------
+
+# encoder = LabelEncoder()
+
+# X["Gender"] = encoder.fit_transform(X["Gender"])
+
+# =========================================================
+# METHOD 2 : ONE HOT ENCODING
+# =========================================================
+#
+# Creates separate columns
+#
+# Example:
+# Gender_M
+# Gender_F
+#
+# USE WHEN:
+# multiple categories exist
+#
+# BEST METHOD
+# ---------------------------------------------------------
+
+X = pd.get_dummies(X, drop_first=True)
+
+# drop_first=True prevents dummy variable trap
+
+# =========================================================
+# 6. HANDLE MISSING VALUES
+# =========================================================
+
+# ---------------------------------------------------------
+# MISSING VALUES = NULL / NaN
+# ---------------------------------------------------------
+
+# =========================================================
+# METHOD 1 : MEAN
+# =========================================================
+#
+# replaces null with average
+#
+# BEST FOR:
+# numerical data
+#
+# Example:
+# salary
+# marks
+# age
+# ---------------------------------------------------------
+
+imputer = SimpleImputer(strategy='mean')
+
+# =========================================================
+# METHOD 2 : MEDIAN
+# =========================================================
+#
+# replaces null with middle value
+#
+# BEST FOR:
+# outlier datasets
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='median')
+
+# =========================================================
+# METHOD 3 : MOST FREQUENT
+# =========================================================
+#
+# replaces null using most repeated value
+#
+# BEST FOR:
+# categorical data
+#
+# Example:
+# gender
+# city
+# smoker
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='most_frequent')
+
+# Apply imputation
+X = imputer.fit_transform(X)
+
+# =========================================================
+# 7. FEATURE SCALING
+# =========================================================
+
+# ---------------------------------------------------------
+# WHY SCALING?
+#
+# Example:
+#
+# salary = 500000
+# age = 20
+#
+# Large values dominate model.
+#
+# Scaling brings all features into same range.
+# ---------------------------------------------------------
+
+# =========================================================
+# METHOD 1 : STANDARD SCALER
+# =========================================================
+#
+# Mean = 0
+# Standard deviation = 1
+#
+# MOST COMMONLY USED
+# ---------------------------------------------------------
+
+scaler = StandardScaler()
+
+X = scaler.fit_transform(X)
+
+# =========================================================
+# METHOD 2 : MINMAX SCALER
+# =========================================================
+#
+# converts values between 0 and 1
+#
+# USE FOR:
+# neural networks / deep learning
+# ---------------------------------------------------------
+
+# scaler = MinMaxScaler()
+
+# X = scaler.fit_transform(X)
+
+# =========================================================
+# 8. TRAIN TEST SPLIT
+# =========================================================
+
+# ---------------------------------------------------------
+# 80% -> training
+# 20% -> testing
+#
+# WHY?
+#
+# training data -> learns model
+# testing data -> evaluates model
+#
+# prevents overfitting
+# ---------------------------------------------------------
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42
+)
+
+# =========================================================
+# 9. HEATMAP
+# =========================================================
+
+# ---------------------------------------------------------
+# CORRELATION VALUES:
+#
+# +1 -> strong positive relation
+# -1 -> strong negative relation
+# 0 -> no relation
+# ---------------------------------------------------------
+
+plt.figure(figsize=(8,6))
+
+sns.heatmap(
+    df.corr(numeric_only=True),
+    annot=True,
+    cmap="coolwarm"
+)
+
+plt.title("Correlation Heatmap")
+
+plt.show()
+
+# =========================================================
+# 10. CREATE MODEL
+# =========================================================
+
+# LinearRegression() creates regression model
+
+model = LinearRegression()
+
+# =========================================================
+# 11. TRAIN MODEL
+# =========================================================
+
+# fit() trains model
+
+model.fit(X_train, y_train)
+
+# =========================================================
+# 12. PREDICTION
+# =========================================================
+
+# predict() predicts output
+
+y_pred = model.predict(X_test)
+
+# =========================================================
+# 13. EVALUATION METRICS
+# =========================================================
+
+# =========================================================
+# R² SCORE
+# =========================================================
+#
+# measures accuracy of model
+#
+# RANGE:
+# 0 to 1
+#
+# closer to 1 -> better model
+#
+# Example:
+# R² = 0.95
+# means 95% variance explained
+# ---------------------------------------------------------
+
+R2 = r2_score(y_test, y_pred)
+
+# =========================================================
+# MSE -> Mean Squared Error
+# =========================================================
+#
+# average squared error
+#
+# FORMULA:
+# (actual - predicted)^2
+#
+# lower MSE -> better model
+#
+# penalizes large errors heavily
+# ---------------------------------------------------------
+
+MSE = mean_squared_error(y_test, y_pred)
+
+# =========================================================
+# RMSE -> Root Mean Squared Error
+# =========================================================
+#
+# square root of MSE
+#
+# gives error in original unit
+#
+# lower RMSE -> better model
+# ---------------------------------------------------------
+
+RMSE = np.sqrt(MSE)
+
+# =========================================================
+# MAE -> Mean Absolute Error
+# =========================================================
+#
+# average absolute difference
+#
+# |actual - predicted|
+#
+# lower MAE -> better model
+#
+# less affected by outliers
+# ---------------------------------------------------------
+
+MAE = mean_absolute_error(y_test, y_pred)
+
+# =========================================================
+# MANUAL METRICS
+# =========================================================
+
+# =========================================================
+# SST -> Total Sum of Squares
+# =========================================================
+#
+# total variation in actual values
+#
+# higher SST -> more spread data
+# ---------------------------------------------------------
+
+SST = np.sum((y_test - np.mean(y_test))**2)
+
+# =========================================================
+# SSE -> Sum of Squared Errors
+# =========================================================
+#
+# prediction error
+#
+# unexplained variation
+#
+# lower SSE -> better model
+# ---------------------------------------------------------
+
+SSE = np.sum((y_test - y_pred)**2)
+
+# =========================================================
+# SSR -> Regression Sum of Squares
+# =========================================================
+#
+# explained variation
+#
+# higher SSR -> better model
+# ---------------------------------------------------------
+
+SSR = SST - SSE
+
+# =========================================================
+# 14. DISPLAY RESULTS
+# =========================================================
+
+print("\n===== MODEL RESULTS =====\n")
+
+print("R² Score :", R2)
+
+print("MSE :", MSE)
+
+print("RMSE :", RMSE)
+
+print("MAE :", MAE)
+
+print("SST :", SST)
+
+print("SSE :", SSE)
+
+print("SSR :", SSR)
+
+# =========================================================
+# 15. COEFFICIENTS
+# =========================================================
+
+# ---------------------------------------------------------
+# coef_
+# slope values
+#
+# intercept_
+# constant value
+# ---------------------------------------------------------
+
+print("\n===== COEFFICIENTS =====\n")
+
+# ---------------------------------------------------------
+# CHANGE COLUMN NAMES IF DATASET CHANGES
+# ---------------------------------------------------------
+
+columns = [
+    "Hours",
+    "Attendance",
+    "Assignments",
+    "Gender_M"
+]
+
+for col, coef in zip(columns, model.coef_):
+    print(col, ":", coef)
+
+print("\nIntercept :", model.intercept_)
+
+# =========================================================
+# 16. ACTUAL VS PREDICTED LINE GRAPH
+# =========================================================
+
+plt.figure(figsize=(8,5))
+
+plt.plot(y_test.values, label="Actual")
+
+plt.plot(y_pred, label="Predicted")
+
+plt.xlabel("Index")
+
+plt.ylabel("Output")
+
+plt.title("Actual vs Predicted")
+
+plt.legend()
+
+plt.grid(True)
+
+plt.show()
+
+# =========================================================
+# 17. BAR GRAPH
+# =========================================================
+
+plt.figure(figsize=(8,5))
+
+index = np.arange(len(y_test))
+
+plt.bar(
+    index,
+    y_test.values,
+    label="Actual"
+)
+
+plt.bar(
+    index,
+    y_pred,
+    alpha=0.7,
+    label="Predicted"
+)
+
+plt.xlabel("Index")
+
+plt.ylabel("Output")
+
+plt.title("Bar Graph")
+
+plt.legend()
+
+plt.show()
+
+# =========================================================
+# 18. SCATTER PLOT
+# =========================================================
+
+plt.figure(figsize=(6,6))
+
+plt.scatter(y_test, y_pred)
+
+plt.xlabel("Actual Values")
+
+plt.ylabel("Predicted Values")
+
+plt.title("Scatter Plot")
+
+plt.grid(True)
+
+plt.show()
+
+# =========================================================
+# 19. CONCLUSION
+# =========================================================
+
+print("\n===== CONCLUSION =====\n")
+
+print("""
+Linear Regression was successfully implemented.
+
+Preprocessing techniques used:
+- handling missing values
+- categorical encoding
+- feature scaling
+- train test split
+
+Evaluation metrics:
+- R²
+- MSE
+- RMSE
+- MAE
+- SST
+- SSE
+- SSR
+
+were used to evaluate model performance.
+
+Visualization graphs helped understand
+prediction accuracy and relationships.
+""")

@@ -1,0 +1,716 @@
+# =========================================================
+# EXPERIMENT 7
+# K-MEANS CLUSTERING
+# =========================================================
+
+# =========================================================
+# 1. IMPORT LIBRARIES
+# =========================================================
+
+import numpy as np
+import pandas as pd
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# wine dataset
+from sklearn.datasets import load_wine
+
+# preprocessing
+from sklearn.preprocessing import StandardScaler
+
+# KMeans algorithm
+from sklearn.cluster import KMeans
+
+# evaluation metrics
+from sklearn.metrics import (
+
+    silhouette_score,
+
+    adjusted_rand_score
+)
+
+# dimensionality reduction
+from sklearn.decomposition import PCA
+
+# =========================================================
+# PART 1 : 1D K-MEANS
+# =========================================================
+
+# ---------------------------------------------------------
+# SIMPLE 1D DATASET
+# ---------------------------------------------------------
+
+data_1d = np.array([2,4,10,12,3,20,30,11,25])
+
+# number of clusters
+k = 2
+
+# initial centroids
+m1 = 3
+m2 = 4
+
+# =========================================================
+# 1D KMEANS FUNCTION
+# =========================================================
+
+def kmeans_1d(data, m1, m2, max_iter=10):
+
+    for iteration in range(max_iter):
+
+        print(f"\n===== ITERATION {iteration+1} =====")
+
+        k1 = []
+        k2 = []
+
+        dist_m1 = []
+        dist_m2 = []
+
+        # =================================================
+        # ASSIGNMENT STEP
+        # =================================================
+
+        for x in data:
+
+            d1 = abs(x - m1)
+
+            d2 = abs(x - m2)
+
+            dist_m1.append(d1)
+
+            dist_m2.append(d2)
+
+            # assign nearest centroid
+            if d1 < d2:
+
+                k1.append(x)
+
+            else:
+
+                k2.append(x)
+
+        print("Distance from m1 :", dist_m1)
+
+        print("Distance from m2 :", dist_m2)
+
+        print("Cluster K1 :", k1)
+
+        print("Cluster K2 :", k2)
+
+        # =================================================
+        # UPDATE STEP
+        # =================================================
+
+        new_m1 = np.mean(k1) if k1 else m1
+
+        new_m2 = np.mean(k2) if k2 else m2
+
+        print("New m1 =", new_m1)
+
+        print("New m2 =", new_m2)
+
+        # =================================================
+        # STOP CONDITION
+        # =================================================
+
+        if new_m1 == m1 and new_m2 == m2:
+
+            print("\nConverged!")
+
+            break
+
+        m1, m2 = new_m1, new_m2
+
+    print("\n===== FINAL CLUSTERS =====")
+
+    print("K1 =", k1)
+
+    print("K2 =", k2)
+
+    print("Final Means :", m1, m2)
+
+# run
+kmeans_1d(data_1d, m1, m2)
+
+# =========================================================
+# PART 2 : 2D K-MEANS
+# =========================================================
+
+# ---------------------------------------------------------
+# 2D DATASET
+# ---------------------------------------------------------
+
+data_2d = np.array([
+
+    [2,2],
+
+    [3,2],
+
+    [1,1],
+
+    [3,1],
+
+    [1.5,0.5]
+])
+
+# =========================================================
+# INITIAL CENTROIDS
+# =========================================================
+
+centroids = np.array([
+
+    data_2d[0],
+
+    data_2d[1]
+])
+
+# =========================================================
+# EUCLIDEAN DISTANCE
+# =========================================================
+
+def euclidean(a, b):
+
+    return np.sqrt(np.sum((a - b)**2))
+
+# =========================================================
+# KMEANS 2D FUNCTION
+# =========================================================
+
+def kmeans_2d(data, centroids, max_iter=10):
+
+    inertia_list = []
+
+    for iteration in range(max_iter):
+
+        # create empty clusters
+        clusters = [[] for _ in range(len(centroids))]
+
+        # =================================================
+        # ASSIGNMENT STEP
+        # =================================================
+
+        for point in data:
+
+            distances = [
+
+                euclidean(point, c)
+
+                for c in centroids
+            ]
+
+            cluster_index = np.argmin(distances)
+
+            clusters[cluster_index].append(point)
+
+        # =================================================
+        # INERTIA / WCSS
+        # =================================================
+        #
+        # WCSS:
+        # Within Cluster Sum of Squares
+        # -------------------------------------------------
+
+        inertia = 0
+
+        for i, cluster in enumerate(clusters):
+
+            for point in cluster:
+
+                inertia += euclidean(
+                    point,
+                    centroids[i]
+                )**2
+
+        inertia_list.append(inertia)
+
+        print(f"\n===== ITERATION {iteration+1} =====")
+
+        print("Centroids:\n", centroids)
+
+        print("Inertia :", inertia)
+
+        # =================================================
+        # UPDATE STEP
+        # =================================================
+
+        new_centroids = []
+
+        for cluster in clusters:
+
+            if len(cluster) > 0:
+
+                new_centroids.append(
+
+                    np.mean(cluster, axis=0)
+                )
+
+            else:
+
+                new_centroids.append(
+                    centroids[len(new_centroids)]
+                )
+
+        new_centroids = np.array(new_centroids)
+
+        # =================================================
+        # CONVERGENCE CHECK
+        # =================================================
+
+        if np.allclose(centroids, new_centroids):
+
+            print("\nConverged!")
+
+            break
+
+        centroids = new_centroids
+
+    return clusters, centroids, inertia_list
+
+# run
+clusters, final_centroids, inertia_list = kmeans_2d(
+
+    data_2d,
+
+    centroids
+)
+
+# =========================================================
+# ORIGINAL DATA VISUALIZATION
+# =========================================================
+
+plt.figure(figsize=(5,4))
+
+plt.title("Original Data Distribution")
+
+plt.scatter(
+
+    data_2d[:,0],
+
+    data_2d[:,1]
+)
+
+plt.xlabel("X")
+
+plt.ylabel("Y")
+
+plt.show()
+
+# =========================================================
+# CONVERGENCE GRAPH
+# =========================================================
+
+plt.figure(figsize=(6,4))
+
+plt.plot(
+
+    range(1, len(inertia_list)+1),
+
+    inertia_list,
+
+    marker='o'
+)
+
+plt.xlabel("Iteration")
+
+plt.ylabel("Inertia (WCSS)")
+
+plt.title("KMeans Convergence")
+
+plt.grid(True)
+
+plt.show()
+
+# =========================================================
+# FINAL CLUSTERS
+# =========================================================
+
+plt.figure(figsize=(6,5))
+
+for i, cluster in enumerate(clusters):
+
+    cluster = np.array(cluster)
+
+    if len(cluster) > 0:
+
+        plt.scatter(
+
+            cluster[:,0],
+
+            cluster[:,1],
+
+            label=f"Cluster {i}"
+        )
+
+# centroids
+plt.scatter(
+
+    final_centroids[:,0],
+
+    final_centroids[:,1],
+
+    marker='x',
+
+    s=200,
+
+    label='Centroids'
+)
+
+plt.legend()
+
+plt.xlabel("X")
+
+plt.ylabel("Y")
+
+plt.title("Final Clusters")
+
+plt.show()
+
+# =========================================================
+# PART 3 : WINE DATASET
+# =========================================================
+
+# =========================================================
+# LOAD DATASET
+# =========================================================
+
+wine = load_wine()
+
+X = wine.data
+
+y = wine.target
+
+df = pd.DataFrame(
+
+    X,
+
+    columns=wine.feature_names
+)
+
+df['target'] = y
+
+print("\n===== WINE DATASET =====\n")
+
+print("Dataset Shape :", df.shape)
+
+print(df.head())
+
+# =========================================================
+# DATASET INFO
+# =========================================================
+
+print("\n===== DATASET INFO =====\n")
+
+print(df.info())
+
+print("\n===== NULL VALUES =====\n")
+
+print(df.isnull().sum())
+
+# =========================================================
+# FEATURE SCALING
+# =========================================================
+
+# ---------------------------------------------------------
+# IMPORTANT:
+#
+# KMeans uses distance.
+#
+# Scaling ensures:
+# all features contribute equally.
+# ---------------------------------------------------------
+
+scaler = StandardScaler()
+
+X_scaled = scaler.fit_transform(X)
+
+print("\nFeature Scaling Done")
+
+# =========================================================
+# PCA DIMENSIONALITY REDUCTION
+# =========================================================
+
+# ---------------------------------------------------------
+# PCA converts high-dimensional data
+# into lower dimensions.
+#
+# Here:
+# 13 features -> 2 features
+# ---------------------------------------------------------
+
+pca = PCA(n_components=2)
+
+X_pca = pca.fit_transform(X_scaled)
+
+print("\nExplained Variance Ratio :")
+
+print(pca.explained_variance_ratio_)
+
+# =========================================================
+# ELBOW METHOD
+# =========================================================
+
+# ---------------------------------------------------------
+# Elbow Method:
+#
+# helps find optimal K
+# ---------------------------------------------------------
+
+inertia_values = []
+
+k_range = range(1,11)
+
+for k in k_range:
+
+    kmeans = KMeans(
+
+        n_clusters=k,
+
+        random_state=42
+    )
+
+    kmeans.fit(X_scaled)
+
+    inertia_values.append(
+
+        kmeans.inertia_
+    )
+
+# =========================================================
+# ELBOW GRAPH
+# =========================================================
+
+plt.figure(figsize=(7,5))
+
+plt.plot(
+
+    k_range,
+
+    inertia_values,
+
+    marker='o'
+)
+
+plt.xlabel("Number of Clusters (K)")
+
+plt.ylabel("Inertia")
+
+plt.title("Elbow Method")
+
+plt.grid(True)
+
+plt.show()
+
+# =========================================================
+# FINAL KMEANS
+# =========================================================
+
+k = 3
+
+kmeans_final = KMeans(
+
+    n_clusters=k,
+
+    random_state=42
+)
+
+labels = kmeans_final.fit_predict(X_scaled)
+
+df['cluster'] = labels
+
+print("\nFinal Clustering Done")
+
+# =========================================================
+# SILHOUETTE SCORE
+# =========================================================
+
+# ---------------------------------------------------------
+# closer to 1 -> better clustering
+# ---------------------------------------------------------
+
+sil_score = silhouette_score(
+
+    X_scaled,
+
+    labels
+)
+
+# =========================================================
+# ADJUSTED RAND INDEX
+# =========================================================
+
+ari_score = adjusted_rand_score(
+
+    y,
+
+    labels
+)
+
+evaluation_df = pd.DataFrame({
+
+    "Metric":[
+
+        "Silhouette Score",
+
+        "Adjusted Rand Index"
+    ],
+
+    "Value":[
+
+        sil_score,
+
+        ari_score
+    ]
+})
+
+print("\n===== EVALUATION =====\n")
+
+print(evaluation_df)
+
+# =========================================================
+# CLUSTER VISUALIZATION
+# =========================================================
+
+plt.figure(figsize=(7,5))
+
+for cluster in range(3):
+
+    plt.scatter(
+
+        X_pca[labels == cluster, 0],
+
+        X_pca[labels == cluster, 1],
+
+        label=f"Cluster {cluster}"
+    )
+
+plt.xlabel("PCA 1")
+
+plt.ylabel("PCA 2")
+
+plt.title("KMeans Clustering (Wine Dataset)")
+
+plt.legend()
+
+plt.show()
+
+# =========================================================
+# ACTUAL CLASSES
+# =========================================================
+
+plt.figure(figsize=(7,5))
+
+plt.scatter(
+
+    X_pca[:,0],
+
+    X_pca[:,1],
+
+    c=y
+)
+
+plt.xlabel("PCA 1")
+
+plt.ylabel("PCA 2")
+
+plt.title("Actual Classes")
+
+plt.show()
+
+# =========================================================
+# CLUSTER MEANS
+# =========================================================
+
+cluster_means = df.groupby('cluster').mean()
+
+print("\n===== CLUSTER MEANS =====\n")
+
+print(cluster_means)
+
+# =========================================================
+# CENTROID MOVEMENT
+# =========================================================
+
+kmeans_iter = KMeans(
+
+    n_clusters=3,
+
+    init='random',
+
+    max_iter=1,
+
+    n_init=1,
+
+    random_state=42
+)
+
+centroids_history = []
+
+for i in range(10):
+
+    kmeans_iter.fit(X_scaled)
+
+    centroids_history.append(
+
+        kmeans_iter.cluster_centers_
+    )
+
+    kmeans_iter.max_iter += 1
+
+# =========================================================
+# CENTROID MOVEMENT GRAPH
+# =========================================================
+
+plt.figure(figsize=(7,5))
+
+for i, centroids in enumerate(centroids_history):
+
+    centroids_pca = pca.transform(centroids)
+
+    plt.scatter(
+
+        centroids_pca[:,0],
+
+        centroids_pca[:,1],
+
+        label=f"Iter {i+1}"
+    )
+
+plt.xlabel("PCA 1")
+
+plt.ylabel("PCA 2")
+
+plt.title("Centroid Movement Across Iterations")
+
+plt.legend()
+
+plt.show()
+
+# =========================================================
+# CONCLUSION
+# =========================================================
+
+print("\n===== CONCLUSION =====\n")
+
+print("""
+KMeans clustering was successfully implemented.
+
+Tasks performed:
+- 1D KMeans
+- 2D KMeans
+- Wine dataset clustering
+
+Concepts covered:
+- Centroid initialization
+- Cluster assignment
+- Inertia / WCSS
+- Elbow Method
+- PCA visualization
+- Centroid movement
+
+Evaluation metrics:
+- Silhouette Score
+- Adjusted Rand Index
+
+KMeans effectively grouped similar data
+into clusters using distance measures.
+""")

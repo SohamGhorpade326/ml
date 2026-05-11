@@ -1,0 +1,507 @@
+# =========================================================
+# DECISION TREE CLASSIFICATION
+# SYNTHETIC DATASET VERSION (FIXED)
+# =========================================================
+#
+# FIXES ADDED:
+# ✔ Larger Dataset
+# ✔ stratify=y in train_test_split
+# ✔ Proper 2x2 confusion matrix
+#
+# =========================================================
+
+# =========================================================
+# 1. IMPORT LIBRARIES
+# =========================================================
+
+import pandas as pd
+import numpy as np
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.preprocessing import LabelEncoder
+
+from sklearn.model_selection import train_test_split
+
+from sklearn.tree import (
+    DecisionTreeClassifier,
+    export_text,
+    plot_tree
+)
+
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    classification_report,
+    precision_score,
+    recall_score,
+    f1_score
+)
+
+# =========================================================
+# 2. CREATE SYNTHETIC DATASET
+# =========================================================
+
+# ---------------------------------------------------------
+# Example:
+# Student Placement Prediction
+# ---------------------------------------------------------
+
+data = {
+
+    "CGPA": [
+        "High","High","Medium","Low","Medium",
+        "High","Low","Medium","High","Low",
+        "Medium","High","Low","Medium","High",
+        "Low","Medium","High","Low","Medium"
+    ],
+
+    "Communication": [
+        "Good","Average","Good","Poor","Good",
+        "Good","Poor","Average","Good","Poor",
+        "Average","Good","Poor","Good","Average",
+        "Poor","Good","Average","Poor","Good"
+    ],
+
+    "Internship": [
+        "Yes","Yes","No","No","Yes",
+        "Yes","No","No","Yes","No",
+        "Yes","No","Yes","No","Yes",
+        "No","Yes","No","Yes","No"
+    ],
+
+    "Placed": [
+        "Yes","Yes","No","No","Yes",
+        "Yes","No","No","Yes","No",
+        "Yes","No","Yes","No","Yes",
+        "No","Yes","No","Yes","No"
+    ]
+}
+
+df = pd.DataFrame(data)
+
+print("\n===== ORIGINAL DATASET =====\n")
+print(df)
+
+# =========================================================
+# 3. BASIC INFORMATION
+# =========================================================
+
+print("\n===== DATASET INFO =====\n")
+print(df.info())
+
+print("\n===== NULL VALUES =====\n")
+print(df.isnull().sum())
+
+# =========================================================
+# 4. TARGET COLUMN
+# =========================================================
+
+# ---------------------------------------------------------
+# Target column = output column
+#
+# Examples:
+# Placed
+# Pass/Fail
+# Spam/Not Spam
+# Disease/No Disease
+# ---------------------------------------------------------
+
+target_column = "Placed"
+
+# =========================================================
+# 5. GINI INDEX FUNCTIONS
+# =========================================================
+
+# =========================================================
+# GINI FORMULA:
+#
+# Gini = 1 - Σ(pi²)
+#
+# pi -> probability of class
+#
+# Gini = 0
+# means PURE NODE
+#
+# Higher Gini
+# means IMPURE NODE
+# =========================================================
+
+def gini(y):
+
+    classes = np.unique(y)
+
+    g = 1
+
+    for cls in classes:
+
+        p = np.sum(y == cls) / len(y)
+
+        g -= p**2
+
+    return g
+
+# =========================================================
+# WEIGHTED GINI
+# =========================================================
+
+def weighted_gini(groups, target_values):
+
+    total = sum(len(group) for group in groups)
+
+    w_g = 0
+
+    for group in groups:
+
+        size = len(group)
+
+        if size == 0:
+            continue
+
+        score = 0
+
+        for cls in target_values:
+
+            p = np.sum(group == cls) / size
+
+            score += p*p
+
+        w_g += (1 - score) * (size/total)
+
+    return w_g
+
+# =========================================================
+# 6. OVERALL DATASET GINI
+# =========================================================
+
+print("\nOverall Dataset Gini :",
+      gini(df[target_column]))
+
+# =========================================================
+# 7. GINI FOR EACH COLUMN
+# =========================================================
+
+features = df.columns[:-1]
+
+for col in features:
+
+    print(f"\nColumn : {col}")
+
+    groups = []
+
+    for val in df[col].unique():
+
+        subset = df[df[col] == val][target_column]
+
+        groups.append(subset)
+
+        print(f"{val} -> Gini :",
+              gini(subset))
+
+    print("Weighted Gini :",
+          weighted_gini(
+              groups,
+              df[target_column].unique()
+          ))
+
+# =========================================================
+# 8. HANDLE NULL VALUES
+# =========================================================
+
+# ---------------------------------------------------------
+# IF NULL VALUES EXIST:
+#
+# METHOD 1:
+# df.fillna(df.mean(numeric_only=True))
+#
+# METHOD 2:
+# df.fillna(df.mode().iloc[0])
+#
+# METHOD 3:
+# SimpleImputer(strategy='mean')
+#
+# FOR THIS DATASET:
+# no null values
+# ---------------------------------------------------------
+
+# =========================================================
+# 9. ENCODING
+# =========================================================
+
+# ---------------------------------------------------------
+# Decision Tree requires numerical data
+#
+# Label Encoding:
+# converts text into numbers
+#
+# Example:
+# Yes -> 1
+# No -> 0
+# ---------------------------------------------------------
+
+le = LabelEncoder()
+
+for col in df.columns:
+
+    df[col] = le.fit_transform(df[col])
+
+print("\n===== ENCODED DATASET =====\n")
+print(df)
+
+# =========================================================
+# 10. FEATURES AND TARGET
+# =========================================================
+
+X = df.drop(target_column, axis=1)
+
+y = df[target_column]
+
+# =========================================================
+# 11. TRAIN TEST SPLIT
+# =========================================================
+
+# ---------------------------------------------------------
+# stratify=y
+#
+# ensures both classes appear in:
+# ✔ training data
+# ✔ testing data
+#
+# prevents 1x1 confusion matrix
+# ---------------------------------------------------------
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+
+# =========================================================
+# 12. TRAIN DECISION TREE
+# =========================================================
+
+# ---------------------------------------------------------
+# criterion = "gini"
+# uses Gini Index
+#
+# max_depth
+# controls tree size
+# prevents overfitting
+# ---------------------------------------------------------
+
+model = DecisionTreeClassifier(
+    criterion="gini",
+    max_depth=3,
+    random_state=42
+)
+
+model.fit(X_train, y_train)
+
+# =========================================================
+# 13. PREDICTION
+# =========================================================
+
+y_pred = model.predict(X_test)
+
+# =========================================================
+# 14. EVALUATION METRICS
+# =========================================================
+
+# =========================================================
+# ACCURACY
+# =========================================================
+#
+# Accuracy =
+# correct predictions / total predictions
+#
+# closer to 1 -> better
+# ---------------------------------------------------------
+
+accuracy = accuracy_score(y_test, y_pred)
+
+print("\nAccuracy :", accuracy)
+
+# =========================================================
+# PRECISION
+# =========================================================
+#
+# Precision =
+# TP / (TP + FP)
+#
+# lower FP -> higher precision
+# ---------------------------------------------------------
+
+precision = precision_score(y_test, y_pred)
+
+print("Precision :", precision)
+
+# =========================================================
+# RECALL
+# =========================================================
+#
+# Recall =
+# TP / (TP + FN)
+#
+# lower FN -> higher recall
+# ---------------------------------------------------------
+
+recall = recall_score(y_test, y_pred)
+
+print("Recall :", recall)
+
+# =========================================================
+# F1 SCORE
+# =========================================================
+#
+# harmonic mean of:
+# precision and recall
+# ---------------------------------------------------------
+
+f1 = f1_score(y_test, y_pred)
+
+print("F1 Score :", f1)
+
+# =========================================================
+# CONFUSION MATRIX
+# =========================================================
+#
+# TN FP
+# FN TP
+# ---------------------------------------------------------
+
+cm = confusion_matrix(y_test, y_pred)
+
+print("\nConfusion Matrix :\n", cm)
+
+# =========================================================
+# CLASSIFICATION REPORT
+# =========================================================
+
+print("\n===== CLASSIFICATION REPORT =====\n")
+
+print(classification_report(y_test, y_pred))
+
+# =========================================================
+# 15. COMPLETE TREE RULES
+# =========================================================
+
+tree_rules = export_text(
+    model,
+    feature_names=list(X.columns)
+)
+
+print("\n===== COMPLETE DECISION TREE =====\n")
+
+print(tree_rules)
+
+# =========================================================
+# 16. VISUALIZATION
+# =========================================================
+
+# =========================================================
+# CONFUSION MATRIX HEATMAP
+# =========================================================
+
+plt.figure(figsize=(5,4))
+
+sns.heatmap(
+    cm,
+    annot=True,
+    fmt="d",
+    cmap="Blues"
+)
+
+plt.title("Confusion Matrix")
+
+plt.xlabel("Predicted")
+
+plt.ylabel("Actual")
+
+plt.show()
+
+# =========================================================
+# FEATURE IMPORTANCE
+# =========================================================
+
+importance = model.feature_importances_
+
+plt.figure(figsize=(6,4))
+
+sns.barplot(
+    x=importance,
+    y=X.columns
+)
+
+plt.title("Feature Importance")
+
+plt.show()
+
+# =========================================================
+# COMPLETE DECISION TREE VISUALIZATION
+# =========================================================
+
+plt.figure(figsize=(12,8))
+
+plot_tree(
+    model,
+    feature_names=X.columns,
+    class_names=["No","Yes"],
+    filled=True,
+    rounded=True
+)
+
+plt.title("Decision Tree Structure")
+
+plt.show()
+
+# =========================================================
+# ACTUAL VS PREDICTED GRAPH
+# =========================================================
+
+plt.figure(figsize=(7,5))
+
+plt.scatter(
+    range(len(y_test)),
+    y_test,
+    label="Actual"
+)
+
+plt.scatter(
+    range(len(y_pred)),
+    y_pred,
+    label="Predicted"
+)
+
+plt.legend()
+
+plt.title("Actual vs Predicted")
+
+plt.show()
+
+# =========================================================
+# 17. CONCLUSION
+# =========================================================
+
+print("\n===== CONCLUSION =====\n")
+
+print("""
+Decision Tree Classification was successfully implemented.
+
+Gini Index and Weighted Gini were calculated
+to measure impurity.
+
+The model was evaluated using:
+- Accuracy
+- Precision
+- Recall
+- F1 Score
+- Confusion Matrix
+
+Visualization helped understand:
+- feature importance
+- decision rules
+- complete tree structure
+""")

@@ -1,0 +1,453 @@
+# =========================================================
+# SUPPORT VECTOR MACHINE (SVM)
+# SYNTHETIC DATASET VERSION
+# =========================================================
+
+# =========================================================
+# 1. IMPORT LIBRARIES
+# =========================================================
+
+# pandas -> dataset handling
+import pandas as pd
+
+# numpy -> mathematical operations
+import numpy as np
+
+# visualization
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# train test split
+from sklearn.model_selection import train_test_split
+
+# feature scaling
+from sklearn.preprocessing import StandardScaler
+
+# SVM model
+from sklearn.svm import SVC
+
+# evaluation metrics
+from sklearn.metrics import (
+
+    accuracy_score,
+
+    precision_score,
+
+    recall_score,
+
+    f1_score,
+
+    confusion_matrix,
+
+    classification_report
+)
+
+# =========================================================
+# 2. CREATE SYNTHETIC DATASET
+# =========================================================
+
+# ---------------------------------------------------------
+# Example:
+# Loan Approval Prediction
+#
+# Features:
+# Income
+# Credit Score
+#
+# Target:
+# Loan Approved
+# ---------------------------------------------------------
+
+np.random.seed(42)
+
+n = 200
+
+income = np.random.normal(50000, 15000, n)
+
+credit_score = np.random.normal(650, 80, n)
+
+# create target with proper separation
+loan_approved = []
+
+for i in range(n):
+
+    if income[i] > 55000 and credit_score[i] > 680:
+
+        loan_approved.append(1)
+
+    elif income[i] > 45000 and credit_score[i] > 620:
+
+        loan_approved.append(1)
+
+    else:
+
+        loan_approved.append(0)
+
+df = pd.DataFrame({
+
+    "Income": income,
+
+    "Credit_Score": credit_score,
+
+    "Loan_Approved": loan_approved
+})
+
+print("\n===== DATASET =====\n")
+print(df.head())
+
+# =========================================================
+# 3. BASIC INFORMATION
+# =========================================================
+
+print("\n===== DATASET INFO =====\n")
+print(df.info())
+
+print("\n===== NULL VALUES =====\n")
+print(df.isnull().sum())
+
+# =========================================================
+# 4. FEATURES AND TARGET
+# =========================================================
+
+X = df[["Income", "Credit_Score"]]
+
+y = df["Loan_Approved"]
+
+# =========================================================
+# 5. FEATURE SCALING
+# =========================================================
+
+# ---------------------------------------------------------
+# WHY SCALING?
+#
+# SVM is distance-based.
+#
+# Large values dominate without scaling.
+#
+# Example:
+# Income = 50000
+# Credit Score = 700
+#
+# Scaling converts both to same range.
+# ---------------------------------------------------------
+
+scaler = StandardScaler()
+
+X_scaled = scaler.fit_transform(X)
+
+# =========================================================
+# 6. TRAIN TEST SPLIT
+# =========================================================
+
+X_train, X_test, y_train, y_test = train_test_split(
+
+    X_scaled,
+    y,
+
+    test_size=0.2,
+
+    random_state=42,
+
+    stratify=y
+)
+
+# =========================================================
+# 7. LINEAR SVM
+# =========================================================
+
+# ---------------------------------------------------------
+# kernel='linear'
+#
+# creates straight decision boundary
+# ---------------------------------------------------------
+
+linear_model = SVC(
+
+    kernel='linear',
+
+    probability=True
+)
+
+linear_model.fit(X_train, y_train)
+
+# prediction
+y_pred_linear = linear_model.predict(X_test)
+
+# =========================================================
+# 8. RBF SVM
+# =========================================================
+
+# ---------------------------------------------------------
+# RBF:
+# non-linear kernel
+#
+# gamma:
+# controls curve complexity
+#
+# low gamma -> smoother boundary
+# high gamma -> overfitting
+# ---------------------------------------------------------
+
+gamma_values = [0.01, 0.1, 1]
+
+rbf_accuracies = []
+
+rbf_models = []
+
+for g in gamma_values:
+
+    model = SVC(
+
+        kernel='rbf',
+
+        gamma=g,
+
+        probability=True
+    )
+
+    model.fit(X_train, y_train)
+
+    y_pred = model.predict(X_test)
+
+    acc = accuracy_score(y_test, y_pred)
+
+    rbf_accuracies.append(acc)
+
+    rbf_models.append(model)
+
+# =========================================================
+# 9. LINEAR MODEL EVALUATION
+# =========================================================
+
+accuracy = accuracy_score(y_test, y_pred_linear)
+
+precision = precision_score(y_test, y_pred_linear)
+
+recall = recall_score(y_test, y_pred_linear)
+
+f1 = f1_score(y_test, y_pred_linear)
+
+cm = confusion_matrix(y_test, y_pred_linear)
+
+print("\n===== LINEAR SVM RESULTS =====\n")
+
+print("Accuracy :", accuracy)
+
+print("Precision :", precision)
+
+print("Recall :", recall)
+
+print("F1 Score :", f1)
+
+print("\nConfusion Matrix :\n", cm)
+
+# =========================================================
+# CLASSIFICATION REPORT
+# =========================================================
+
+print("\n===== CLASSIFICATION REPORT =====\n")
+
+print(classification_report(y_test, y_pred_linear))
+
+# =========================================================
+# 10. CONFUSION MATRIX HEATMAP
+# =========================================================
+
+plt.figure(figsize=(5,4))
+
+sns.heatmap(
+
+    cm,
+
+    annot=True,
+
+    fmt='d',
+
+    cmap='Blues'
+)
+
+plt.title("Confusion Matrix - Linear SVM")
+
+plt.xlabel("Predicted")
+
+plt.ylabel("Actual")
+
+plt.show()
+
+# =========================================================
+# 11. PERFORMANCE COMPARISON GRAPH
+# =========================================================
+
+labels = ['Linear'] + [f'RBF ({g})'
+                       for g in gamma_values]
+
+all_accuracies = [accuracy] + rbf_accuracies
+
+plt.figure(figsize=(8,5))
+
+plt.plot(
+
+    labels,
+
+    all_accuracies,
+
+    marker='o'
+)
+
+plt.title("SVM Accuracy Comparison")
+
+plt.ylabel("Accuracy")
+
+plt.grid(True)
+
+plt.show()
+
+# =========================================================
+# 12. DECISION BOUNDARY FUNCTION
+# =========================================================
+
+def plot_decision_boundary(model, X, y, title):
+
+    x_min, x_max = X[:,0].min()-1, X[:,0].max()+1
+
+    y_min, y_max = X[:,1].min()-1, X[:,1].max()+1
+
+    xx, yy = np.meshgrid(
+
+        np.linspace(x_min, x_max, 500),
+
+        np.linspace(y_min, y_max, 500)
+    )
+
+    Z = model.predict(
+
+        np.c_[xx.ravel(), yy.ravel()]
+    )
+
+    Z = Z.reshape(xx.shape)
+
+    plt.figure(figsize=(7,5))
+
+    plt.contourf(xx, yy, Z, alpha=0.3)
+
+    plt.scatter(
+
+        X[:,0],
+
+        X[:,1],
+
+        c=y,
+
+        cmap="viridis",
+
+        edgecolor='k'
+    )
+
+    # support vectors
+    plt.scatter(
+
+        model.support_vectors_[:,0],
+
+        model.support_vectors_[:,1],
+
+        s=100,
+
+        facecolors='none',
+
+        edgecolors='red'
+    )
+
+    plt.title(title)
+
+    plt.xlabel("Income (scaled)")
+
+    plt.ylabel("Credit Score (scaled)")
+
+    plt.show()
+
+# =========================================================
+# 13. VISUALIZE LINEAR BOUNDARY
+# =========================================================
+
+plot_decision_boundary(
+
+    linear_model,
+
+    X_train,
+
+    y_train,
+
+    "Linear SVM Decision Boundary"
+)
+
+# =========================================================
+# 14. BEST RBF MODEL
+# =========================================================
+
+best_index = np.argmax(rbf_accuracies)
+
+best_gamma = gamma_values[best_index]
+
+best_model = rbf_models[best_index]
+
+plot_decision_boundary(
+
+    best_model,
+
+    X_train,
+
+    y_train,
+
+    f"RBF Decision Boundary (Gamma={best_gamma})"
+)
+
+# =========================================================
+# 15. HYPERPLANE EQUATION
+# =========================================================
+
+# ---------------------------------------------------------
+# Hyperplane:
+#
+# w1*x1 + w2*x2 + b = 0
+# ---------------------------------------------------------
+
+w = linear_model.coef_[0]
+
+b = linear_model.intercept_[0]
+
+print("\n===== HYPERPLANE EQUATION =====\n")
+
+print(
+
+    f"{w[0]:.3f} * Income + "
+
+    f"{w[1]:.3f} * CreditScore + "
+
+    f"{b:.3f} = 0"
+)
+
+# =========================================================
+# 16. CONCLUSION
+# =========================================================
+
+print("\n===== CONCLUSION =====\n")
+
+print("""
+Support Vector Machine was successfully implemented.
+
+Both:
+- Linear SVM
+- RBF SVM
+
+were trained and compared.
+
+Evaluation metrics used:
+- Accuracy
+- Precision
+- Recall
+- F1 Score
+- Confusion Matrix
+
+Decision boundaries and support vectors
+helped visualize classification.
+""")

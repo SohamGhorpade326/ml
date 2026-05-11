@@ -1,0 +1,466 @@
+# =========================================================
+# DECISION TREE TEMPLATE FOR ANY DATASET
+# USE THIS IN ML LAB ESE
+# =========================================================
+
+# =========================================================
+# 1. IMPORT LIBRARIES
+# =========================================================
+
+import pandas as pd
+import numpy as np
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# preprocessing
+from sklearn.preprocessing import LabelEncoder
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import StandardScaler
+
+# splitting
+from sklearn.model_selection import train_test_split
+
+# decision tree
+from sklearn.tree import (
+    DecisionTreeClassifier,
+    export_text,
+    plot_tree
+)
+
+# evaluation
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    classification_report,
+    precision_score,
+    recall_score,
+    f1_score
+)
+
+# missing values
+from sklearn.impute import SimpleImputer
+
+# =========================================================
+# 2. LOAD DATASET
+# =========================================================
+
+# ---------------------------------------------------------
+# CSV FILE
+# ---------------------------------------------------------
+
+# df = pd.read_csv("data.csv")
+
+# ---------------------------------------------------------
+# EXCEL FILE
+# ---------------------------------------------------------
+
+# df = pd.read_excel("data.xlsx")
+
+# ---------------------------------------------------------
+# SAMPLE DATASET
+# ---------------------------------------------------------
+
+data = {
+    "Age": [22,25,47,52,46,56,23,24],
+    "Income": ["High","Medium","Low","Low",
+               "Low","Medium","High","Medium"],
+    "Student": ["No","No","No","Yes",
+                "Yes","Yes","No","Yes"],
+    "Buy_Laptop": ["No","No","Yes","Yes",
+                   "Yes","No","Yes","Yes"]
+}
+
+df = pd.DataFrame(data)
+
+print("\n===== ORIGINAL DATASET =====\n")
+print(df)
+
+# =========================================================
+# 3. BASIC INFORMATION
+# =========================================================
+
+print("\n===== DATASET INFO =====\n")
+print(df.info())
+
+print("\n===== NULL VALUES =====\n")
+print(df.isnull().sum())
+
+# =========================================================
+# 4. HANDLE NULL VALUES
+# =========================================================
+
+# =========================================================
+# METHOD 1 -> MEAN
+# =========================================================
+#
+# best for numerical columns
+#
+# Example:
+# age
+# salary
+# marks
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='mean')
+
+# =========================================================
+# METHOD 2 -> MEDIAN
+# =========================================================
+#
+# best for outlier data
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='median')
+
+# =========================================================
+# METHOD 3 -> MOST FREQUENT
+# =========================================================
+#
+# best for categorical data
+#
+# Example:
+# Male/Female
+# Yes/No
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='most_frequent')
+
+# Example:
+# df["Age"] = imputer.fit_transform(df[["Age"]])
+
+# =========================================================
+# 5. TARGET COLUMN
+# =========================================================
+
+# ---------------------------------------------------------
+# CHANGE TARGET COLUMN ACCORDING TO DATASET
+#
+# Examples:
+# Survived
+# Placed
+# Spam
+# Buy
+# Pass
+# Disease
+# ---------------------------------------------------------
+
+target_column = "Buy_Laptop"
+
+# =========================================================
+# 6. FEATURES AND TARGET
+# =========================================================
+
+X = df.drop(target_column, axis=1)
+
+y = df[target_column]
+
+# =========================================================
+# 7. HANDLE CATEGORICAL DATA
+# =========================================================
+
+# =========================================================
+# METHOD 1 -> LABEL ENCODING
+# =========================================================
+#
+# converts text into numbers
+#
+# Example:
+# Yes -> 1
+# No -> 0
+#
+# USE:
+# if columns have few categories
+# ---------------------------------------------------------
+
+le = LabelEncoder()
+
+for col in X.columns:
+
+    if X[col].dtype == 'object':
+
+        X[col] = le.fit_transform(X[col])
+
+# encode target also
+y = le.fit_transform(y)
+
+# =========================================================
+# METHOD 2 -> ONE HOT ENCODING
+# =========================================================
+#
+# creates separate columns
+#
+# Example:
+# City_Mumbai
+# City_Pune
+#
+# USE:
+# if many categories exist
+# ---------------------------------------------------------
+
+# X = pd.get_dummies(X, drop_first=True)
+
+# =========================================================
+# 8. FEATURE SCALING
+# =========================================================
+
+# ---------------------------------------------------------
+# Decision Tree DOES NOT REQUIRE scaling
+#
+# But if examiner asks:
+# ---------------------------------------------------------
+
+# scaler = StandardScaler()
+
+# X = scaler.fit_transform(X)
+
+# =========================================================
+# 9. TRAIN TEST SPLIT
+# =========================================================
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42
+)
+
+# =========================================================
+# 10. CREATE MODEL
+# =========================================================
+
+# ---------------------------------------------------------
+# criterion:
+#
+# "gini" -> Gini Index
+# "entropy" -> Information Gain
+#
+# max_depth:
+# controls tree size
+# ---------------------------------------------------------
+
+model = DecisionTreeClassifier(
+    criterion="gini",
+    max_depth=4,
+    random_state=42
+)
+
+# =========================================================
+# 11. TRAIN MODEL
+# =========================================================
+
+model.fit(X_train, y_train)
+
+# =========================================================
+# 12. PREDICTION
+# =========================================================
+
+y_pred = model.predict(X_test)
+
+# =========================================================
+# 13. EVALUATION METRICS
+# =========================================================
+
+# =========================================================
+# ACCURACY
+# =========================================================
+#
+# total correct predictions
+# ---------------------------------------------------------
+
+accuracy = accuracy_score(y_test, y_pred)
+
+print("\nAccuracy :", accuracy)
+
+# =========================================================
+# PRECISION
+# =========================================================
+#
+# TP / (TP + FP)
+#
+# measures exactness
+#
+# lower FP -> higher precision
+# ---------------------------------------------------------
+
+precision = precision_score(
+    y_test,
+    y_pred,
+    average='weighted'
+)
+
+print("Precision :", precision)
+
+# =========================================================
+# RECALL
+# =========================================================
+#
+# TP / (TP + FN)
+#
+# measures completeness
+#
+# lower FN -> higher recall
+# ---------------------------------------------------------
+
+recall = recall_score(
+    y_test,
+    y_pred,
+    average='weighted'
+)
+
+print("Recall :", recall)
+
+# =========================================================
+# F1 SCORE
+# =========================================================
+#
+# harmonic mean of:
+# precision and recall
+# ---------------------------------------------------------
+
+f1 = f1_score(
+    y_test,
+    y_pred,
+    average='weighted'
+)
+
+print("F1 Score :", f1)
+
+# =========================================================
+# CONFUSION MATRIX
+# =========================================================
+
+cm = confusion_matrix(y_test, y_pred)
+
+print("\nConfusion Matrix :\n", cm)
+
+# =========================================================
+# CLASSIFICATION REPORT
+# =========================================================
+
+print("\n===== CLASSIFICATION REPORT =====\n")
+
+print(classification_report(y_test, y_pred))
+
+# =========================================================
+# 14. TREE RULES
+# =========================================================
+
+tree_rules = export_text(
+    model,
+    feature_names=list(X.columns)
+)
+
+print("\n===== COMPLETE TREE =====\n")
+
+print(tree_rules)
+
+# =========================================================
+# 15. VISUALIZATION
+# =========================================================
+
+# =========================================================
+# CONFUSION MATRIX HEATMAP
+# =========================================================
+
+plt.figure(figsize=(5,4))
+
+sns.heatmap(
+    cm,
+    annot=True,
+    fmt="d",
+    cmap="Blues"
+)
+
+plt.title("Confusion Matrix Heatmap")
+
+plt.xlabel("Predicted")
+
+plt.ylabel("Actual")
+
+plt.show()
+
+# =========================================================
+# FEATURE IMPORTANCE
+# =========================================================
+
+importance = model.feature_importances_
+
+plt.figure(figsize=(6,4))
+
+sns.barplot(
+    x=importance,
+    y=X.columns
+)
+
+plt.title("Feature Importance")
+
+plt.show()
+
+# =========================================================
+# COMPLETE TREE STRUCTURE
+# =========================================================
+
+plt.figure(figsize=(14,8))
+
+plot_tree(
+    model,
+    feature_names=X.columns,
+    filled=True,
+    rounded=True
+)
+
+plt.title("Decision Tree Structure")
+
+plt.show()
+
+# =========================================================
+# ACTUAL VS PREDICTED
+# =========================================================
+
+plt.figure(figsize=(7,5))
+
+plt.scatter(
+    range(len(y_test)),
+    y_test,
+    label="Actual"
+)
+
+plt.scatter(
+    range(len(y_pred)),
+    y_pred,
+    label="Predicted"
+)
+
+plt.legend()
+
+plt.title("Actual vs Predicted")
+
+plt.show()
+
+# =========================================================
+# 16. CONCLUSION
+# =========================================================
+
+print("\n===== CONCLUSION =====\n")
+
+print("""
+Decision Tree Classification was successfully implemented.
+
+Preprocessing techniques:
+- missing value handling
+- categorical encoding
+- train-test split
+
+Evaluation metrics:
+- Accuracy
+- Precision
+- Recall
+- F1 Score
+- Confusion Matrix
+
+were used to evaluate the model.
+
+Decision Tree visualization helped understand
+decision rules and feature importance.
+""")

@@ -1,0 +1,377 @@
+# =========================================================
+# EXPERIMENT 1 : LINEAR REGRESSION
+# Simple + Multiple Linear Regression using Synthetic Dataset
+# =========================================================
+
+# =========================
+# IMPORT LIBRARIES
+# =========================
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import r2_score, mean_squared_error
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler
+
+# =========================================================
+# PART 1 : SIMPLE LINEAR REGRESSION
+# =========================================================
+
+print("\n================ SIMPLE LINEAR REGRESSION ================\n")
+
+# -------------------------
+# Generate Synthetic Dataset
+# -------------------------
+np.random.seed(42)
+
+x = np.arange(1, 21)
+
+# y = 3x + noise
+y = 3 * x + np.random.randint(-5, 5, size=20)
+
+# Convert to DataFrame
+df_simple = pd.DataFrame({
+    "Study_Hours": x,
+    "Marks": y
+})
+
+print("Simple Dataset:\n")
+print(df_simple.head())
+
+# -------------------------
+# Mean Calculation
+# -------------------------
+x_mean = np.mean(x)
+y_mean = np.mean(y)
+
+# -------------------------
+# Regression Line
+# -------------------------
+m, c = np.polyfit(x, y, 1)
+
+# Predicted values
+y_hat = m * x + c
+
+# -------------------------
+# Table Calculations
+# -------------------------
+x_xm = x - x_mean
+y_ym = y - y_mean
+
+sqr_y_ym = (y_ym) ** 2
+xy_product = x_xm * y_ym
+x_xm_sqr = (x_xm) ** 2
+
+residual = y - y_hat
+residual_sqr = residual ** 2
+
+# -------------------------
+# Metrics
+# -------------------------
+SST = np.sum(sqr_y_ym)
+
+SSE = np.sum(residual_sqr)
+
+SSR = SST - SSE
+
+R2 = SSR / SST
+
+# -------------------------
+# Create Table
+# -------------------------
+table = pd.DataFrame({
+    "X": x,
+    "Y": y,
+    "X - Xmean": x_xm,
+    "Y - Ymean": y_ym,
+    "(Y-Ymean)^2": sqr_y_ym,
+    "(X-Xmean)(Y-Ymean)": xy_product,
+    "(X-Xmean)^2": x_xm_sqr,
+    "Predicted_Y": y_hat,
+    "Residual": residual,
+    "Residual^2": residual_sqr
+})
+
+print("\nCOMPLETE TABLE:\n")
+print(table)
+
+# -------------------------
+# Final Values
+# -------------------------
+print("\n===== FINAL VALUES =====")
+
+print("Slope (m):", m)
+print("Intercept (c):", c)
+
+print("SST :", SST)
+print("SSE :", SSE)
+print("SSR :", SSR)
+
+print("R² :", R2)
+
+# -------------------------
+# Visualization
+# -------------------------
+
+plt.figure(figsize=(8,5))
+
+plt.scatter(x, y, color='blue', label='Actual Data')
+
+plt.plot(x, y_hat, color='red', label='Regression Line')
+
+plt.xlabel("Study Hours")
+plt.ylabel("Marks")
+plt.title("Simple Linear Regression")
+
+plt.legend()
+plt.grid(True)
+
+plt.show()
+
+# =========================================================
+# PART 2 : MULTIPLE LINEAR REGRESSION
+# =========================================================
+
+print("\n================ MULTIPLE LINEAR REGRESSION ================\n")
+
+# -------------------------
+# Generate Synthetic Dataset
+# -------------------------
+
+np.random.seed(10)
+
+n = 200
+
+hours = np.random.randint(1, 10, n)
+
+attendance = np.random.randint(50, 100, n)
+
+assignments = np.random.randint(1, 10, n)
+
+# Formula for marks
+marks = (
+    5 * hours +
+    0.5 * attendance +
+    3 * assignments +
+    np.random.normal(0, 5, n)
+)
+
+# Create DataFrame
+df = pd.DataFrame({
+    "Hours": hours,
+    "Attendance": attendance,
+    "Assignments": assignments,
+    "Marks": marks
+})
+
+# Introduce missing values
+df.loc[5, "Attendance"] = np.nan
+df.loc[10, "Assignments"] = np.nan
+
+print("ORIGINAL DATASET:\n")
+print(df.head())
+
+# =========================================================
+# PREPROCESSING
+# =========================================================
+
+# -------------------------
+# Handle Missing Values
+# -------------------------
+
+print("\nMissing Values Before:\n")
+print(df.isnull().sum())
+
+X = df.drop("Marks", axis=1)
+y = df["Marks"]
+
+imputer = SimpleImputer(strategy='mean')
+
+X = imputer.fit_transform(X)
+
+print("\nMissing Values After Imputation:")
+print(np.isnan(X).sum())
+
+# -------------------------
+# Feature Scaling
+# -------------------------
+
+scaler = StandardScaler()
+
+X = scaler.fit_transform(X)
+
+# =========================================================
+# TRAIN TEST SPLIT
+# =========================================================
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42
+)
+
+# =========================================================
+# HEATMAP
+# =========================================================
+
+plt.figure(figsize=(8,6))
+
+sns.heatmap(df.corr(numeric_only=True),
+            annot=True,
+            cmap="coolwarm")
+
+plt.title("Correlation Heatmap")
+
+plt.show()
+
+# =========================================================
+# MODEL TRAINING
+# =========================================================
+
+model = LinearRegression()
+
+model.fit(X_train, y_train)
+
+# =========================================================
+# PREDICTION
+# =========================================================
+
+y_pred = model.predict(X_test)
+
+# =========================================================
+# EVALUATION
+# =========================================================
+
+R2 = r2_score(y_test, y_pred)
+
+MSE = mean_squared_error(y_test, y_pred)
+
+RMSE = np.sqrt(MSE)
+
+SST = np.sum((y_test - np.mean(y_test)) ** 2)
+
+SSE = np.sum((y_test - y_pred) ** 2)
+
+SSR = SST - SSE
+
+print("\n============= MODEL RESULTS =============")
+
+print("R² Score :", R2)
+
+print("MSE :", MSE)
+
+print("RMSE :", RMSE)
+
+print("SST :", SST)
+
+print("SSE :", SSE)
+
+print("SSR :", SSR)
+
+# =========================================================
+# COEFFICIENTS
+# =========================================================
+
+print("\n===== COEFFICIENTS =====")
+
+columns = ["Hours", "Attendance", "Assignments"]
+
+for col, coef in zip(columns, model.coef_):
+    print(col, ":", coef)
+
+print("\nIntercept :", model.intercept_)
+
+# =========================================================
+# VISUALIZATION
+# =========================================================
+
+# -------------------------
+# Actual vs Predicted Line Graph
+# -------------------------
+
+plt.figure(figsize=(10,5))
+
+plt.plot(y_test.values, label="Actual")
+
+plt.plot(y_pred, label="Predicted")
+
+plt.title("Actual vs Predicted (Line Graph)")
+
+plt.xlabel("Index")
+plt.ylabel("Marks")
+
+plt.legend()
+
+plt.grid(True)
+
+plt.show()
+
+# -------------------------
+# Actual vs Predicted Bar Graph
+# -------------------------
+
+plt.figure(figsize=(12,5))
+
+index = np.arange(len(y_test))
+
+plt.bar(index, y_test.values,
+        label="Actual")
+
+plt.bar(index, y_pred,
+        alpha=0.7,
+        label="Predicted")
+
+plt.title("Actual vs Predicted (Bar Graph)")
+
+plt.xlabel("Index")
+plt.ylabel("Marks")
+
+plt.legend()
+
+plt.show()
+
+# -------------------------
+# Scatter Plot
+# -------------------------
+
+plt.figure(figsize=(6,6))
+
+plt.scatter(y_test, y_pred)
+
+plt.xlabel("Actual Marks")
+plt.ylabel("Predicted Marks")
+
+plt.title("Actual vs Predicted Scatter Plot")
+
+plt.grid(True)
+
+plt.show()
+
+# =========================================================
+# CONCLUSION
+# =========================================================
+
+print("\n================ CONCLUSION ================\n")
+
+print("""
+The experiment successfully demonstrates
+Simple and Multiple Linear Regression using
+synthetic datasets.
+
+Preprocessing techniques like handling
+missing values and feature scaling were
+performed before model training.
+
+Performance metrics such as R², SST, SSE,
+SSR, MSE, and RMSE were used to evaluate
+the regression model.
+
+Visualization graphs helped in understanding
+the relationship between actual and predicted
+values.
+""")

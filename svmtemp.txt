@@ -1,0 +1,466 @@
+# =========================================================
+# SVM TEMPLATE FOR ANY DATASET
+# USE THIS IN ML LAB ESE
+# =========================================================
+
+# =========================================================
+# 1. IMPORT LIBRARIES
+# =========================================================
+
+import pandas as pd
+import numpy as np
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# preprocessing
+from sklearn.preprocessing import (
+
+    StandardScaler,
+
+    LabelEncoder
+)
+
+# train test split
+from sklearn.model_selection import train_test_split
+
+# SVM
+from sklearn.svm import SVC
+
+# missing values
+from sklearn.impute import SimpleImputer
+
+# evaluation metrics
+from sklearn.metrics import (
+
+    accuracy_score,
+
+    precision_score,
+
+    recall_score,
+
+    f1_score,
+
+    confusion_matrix,
+
+    classification_report,
+
+    roc_curve,
+
+    auc
+)
+
+# =========================================================
+# 2. LOAD DATASET
+# =========================================================
+
+# ---------------------------------------------------------
+# CSV FILE
+# ---------------------------------------------------------
+
+# df = pd.read_csv("data.csv")
+
+# ---------------------------------------------------------
+# EXCEL FILE
+# ---------------------------------------------------------
+
+# df = pd.read_excel("data.xlsx")
+
+# ---------------------------------------------------------
+# SAMPLE DATASET
+# ---------------------------------------------------------
+
+data = {
+
+    "Age":[22,25,47,52,46,56,23,24,34,45],
+
+    "Salary":[25000,32000,52000,64000,58000,
+              72000,28000,30000,45000,61000],
+
+    "Experience":[1,2,10,12,9,15,1,2,7,11],
+
+    "Purchased":[
+        "No","No","Yes","Yes","Yes",
+        "Yes","No","No","Yes","Yes"
+    ]
+}
+
+df = pd.DataFrame(data)
+
+print("\n===== ORIGINAL DATASET =====\n")
+print(df)
+
+# =========================================================
+# 3. BASIC INFORMATION
+# =========================================================
+
+print("\n===== DATASET INFO =====\n")
+print(df.info())
+
+print("\n===== NULL VALUES =====\n")
+print(df.isnull().sum())
+
+# =========================================================
+# 4. HANDLE NULL VALUES
+# =========================================================
+
+# =========================================================
+# METHOD 1 -> MEAN
+# =========================================================
+#
+# best for numerical columns
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='mean')
+
+# =========================================================
+# METHOD 2 -> MEDIAN
+# =========================================================
+#
+# best for outlier datasets
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='median')
+
+# =========================================================
+# METHOD 3 -> MOST FREQUENT
+# =========================================================
+#
+# best for categorical columns
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='most_frequent')
+
+# Example:
+# df["Age"] = imputer.fit_transform(df[["Age"]])
+
+# =========================================================
+# 5. FEATURES AND TARGET
+# =========================================================
+
+# ---------------------------------------------------------
+# CHANGE TARGET COLUMN IF REQUIRED
+#
+# Examples:
+# Purchased
+# Survived
+# Spam
+# Disease
+# ---------------------------------------------------------
+
+X = df.drop("Purchased", axis=1)
+
+y = df["Purchased"]
+
+# =========================================================
+# 6. HANDLE CATEGORICAL DATA
+# =========================================================
+
+# ---------------------------------------------------------
+# IF TEXT DATA EXISTS:
+#
+# Male/Female
+# Yes/No
+# City names
+# ---------------------------------------------------------
+
+le = LabelEncoder()
+
+for col in X.columns:
+
+    if X[col].dtype == "object":
+
+        X[col] = le.fit_transform(X[col])
+
+# encode target
+y = le.fit_transform(y)
+
+# =========================================================
+# 7. FEATURE SCALING
+# =========================================================
+
+# ---------------------------------------------------------
+# VERY IMPORTANT FOR SVM
+#
+# SVM is distance-based.
+#
+# Without scaling:
+# large values dominate
+# ---------------------------------------------------------
+
+scaler = StandardScaler()
+
+X = scaler.fit_transform(X)
+
+# =========================================================
+# 8. TRAIN TEST SPLIT
+# =========================================================
+
+X_train, X_test, y_train, y_test = train_test_split(
+
+    X,
+    y,
+
+    test_size=0.2,
+
+    random_state=42,
+
+    stratify=y
+)
+
+# =========================================================
+# 9. CREATE MODEL
+# =========================================================
+
+# =========================================================
+# LINEAR SVM
+# =========================================================
+#
+# straight decision boundary
+# ---------------------------------------------------------
+
+model = SVC(
+
+    kernel='linear',
+
+    probability=True
+)
+
+# =========================================================
+# RBF SVM
+# =========================================================
+#
+# non-linear boundary
+# ---------------------------------------------------------
+
+# model = SVC(
+#     kernel='rbf',
+#     gamma=0.1,
+#     probability=True
+# )
+
+# =========================================================
+# 10. TRAIN MODEL
+# =========================================================
+
+model.fit(X_train, y_train)
+
+# =========================================================
+# 11. PREDICTION
+# =========================================================
+
+y_pred = model.predict(X_test)
+
+# =========================================================
+# 12. EVALUATION METRICS
+# =========================================================
+
+accuracy = accuracy_score(y_test, y_pred)
+
+precision = precision_score(y_test, y_pred)
+
+recall = recall_score(y_test, y_pred)
+
+f1 = f1_score(y_test, y_pred)
+
+cm = confusion_matrix(y_test, y_pred)
+
+print("\n===== MODEL RESULTS =====\n")
+
+print("Accuracy :", accuracy)
+
+print("Precision :", precision)
+
+print("Recall :", recall)
+
+print("F1 Score :", f1)
+
+print("\nConfusion Matrix :\n", cm)
+
+# =========================================================
+# CLASSIFICATION REPORT
+# =========================================================
+
+print("\n===== CLASSIFICATION REPORT =====\n")
+
+print(classification_report(y_test, y_pred))
+
+# =========================================================
+# 13. ROC CURVE
+# =========================================================
+
+y_prob = model.predict_proba(X_test)[:,1]
+
+fpr, tpr, _ = roc_curve(y_test, y_prob)
+
+roc_auc = auc(fpr, tpr)
+
+plt.figure()
+
+plt.plot(
+
+    fpr,
+
+    tpr,
+
+    label=f"AUC = {roc_auc:.2f}"
+)
+
+plt.plot([0,1], [0,1], linestyle='--')
+
+plt.xlabel("False Positive Rate")
+
+plt.ylabel("True Positive Rate")
+
+plt.title("ROC Curve")
+
+plt.legend()
+
+plt.show()
+
+# =========================================================
+# 14. CONFUSION MATRIX HEATMAP
+# =========================================================
+
+plt.figure(figsize=(5,4))
+
+sns.heatmap(
+
+    cm,
+
+    annot=True,
+
+    fmt='d',
+
+    cmap='Blues'
+)
+
+plt.title("Confusion Matrix")
+
+plt.xlabel("Predicted")
+
+plt.ylabel("Actual")
+
+plt.show()
+
+# =========================================================
+# 15. DECISION BOUNDARY
+# =========================================================
+
+# ---------------------------------------------------------
+# Only works properly for:
+# 2 features
+#
+# If more than 2 features exist:
+# use first 2 features only
+# ---------------------------------------------------------
+
+X_vis = X_train[:, :2]
+
+model_vis = SVC(kernel='linear')
+
+model_vis.fit(X_vis, y_train)
+
+x_min, x_max = X_vis[:,0].min()-1, X_vis[:,0].max()+1
+
+y_min, y_max = X_vis[:,1].min()-1, X_vis[:,1].max()+1
+
+xx, yy = np.meshgrid(
+
+    np.linspace(x_min, x_max, 500),
+
+    np.linspace(y_min, y_max, 500)
+)
+
+Z = model_vis.predict(
+
+    np.c_[xx.ravel(), yy.ravel()]
+)
+
+Z = Z.reshape(xx.shape)
+
+plt.figure(figsize=(7,5))
+
+plt.contourf(xx, yy, Z, alpha=0.3)
+
+plt.scatter(
+
+    X_vis[:,0],
+
+    X_vis[:,1],
+
+    c=y_train,
+
+    cmap='viridis',
+
+    edgecolor='k'
+)
+
+# support vectors
+plt.scatter(
+
+    model_vis.support_vectors_[:,0],
+
+    model_vis.support_vectors_[:,1],
+
+    s=100,
+
+    facecolors='none',
+
+    edgecolors='red'
+)
+
+plt.title("SVM Decision Boundary")
+
+plt.show()
+
+# =========================================================
+# 16. HYPERPLANE EQUATION
+# =========================================================
+
+# ---------------------------------------------------------
+# only for linear kernel
+# ---------------------------------------------------------
+
+if model.kernel == 'linear':
+
+    w = model.coef_[0]
+
+    b = model.intercept_[0]
+
+    print("\n===== HYPERPLANE EQUATION =====\n")
+
+    print(
+
+        f"{w[0]:.3f}x1 + "
+
+        f"{w[1]:.3f}x2 + "
+
+        f"{b:.3f} = 0"
+    )
+
+# =========================================================
+# 17. CONCLUSION
+# =========================================================
+
+print("\n===== CONCLUSION =====\n")
+
+print("""
+Support Vector Machine was successfully implemented.
+
+Preprocessing techniques:
+- missing value handling
+- encoding
+- feature scaling
+- train-test split
+
+Evaluation metrics:
+- Accuracy
+- Precision
+- Recall
+- F1 Score
+- ROC Curve
+- Confusion Matrix
+
+were used to evaluate model performance.
+""")

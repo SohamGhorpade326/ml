@@ -1,0 +1,475 @@
+# =========================================================
+# PCA & LDA TEMPLATE
+# USE THIS IN ML LAB ESE
+# =========================================================
+
+# =========================================================
+# 1. IMPORT LIBRARIES
+# =========================================================
+
+import numpy as np
+import pandas as pd
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# preprocessing
+from sklearn.preprocessing import (
+
+    StandardScaler,
+
+    LabelEncoder
+)
+
+# missing values
+from sklearn.impute import SimpleImputer
+
+# train test split
+from sklearn.model_selection import train_test_split
+
+# dimensionality reduction
+from sklearn.decomposition import PCA
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+
+# classifier
+from sklearn.linear_model import LogisticRegression
+
+# evaluation metrics
+from sklearn.metrics import (
+
+    accuracy_score,
+
+    precision_score,
+
+    recall_score,
+
+    f1_score,
+
+    confusion_matrix,
+
+    classification_report
+)
+
+# =========================================================
+# 2. LOAD DATASET
+# =========================================================
+
+# CSV FILE
+# df = pd.read_csv("data.csv")
+
+# EXCEL FILE
+# df = pd.read_excel("data.xlsx")
+
+# SAMPLE DATASET
+data = {
+
+    "Age":[22,25,47,52,46,56,23,24,34,45],
+
+    "Salary":[25000,32000,52000,64000,58000,
+              72000,28000,30000,45000,61000],
+
+    "Experience":[1,2,10,12,9,15,1,2,7,11],
+
+    "Purchased":[
+        "No","No","Yes","Yes","Yes",
+        "Yes","No","No","Yes","Yes"
+    ]
+}
+
+df = pd.DataFrame(data)
+
+print("\n===== DATASET =====\n")
+
+print(df)
+
+# =========================================================
+# 3. BASIC INFORMATION
+# =========================================================
+
+print("\n===== DATASET INFO =====\n")
+
+print(df.info())
+
+print("\n===== NULL VALUES =====\n")
+
+print(df.isnull().sum())
+
+# =========================================================
+# 4. HANDLE NULL VALUES
+# =========================================================
+
+# ---------------------------------------------------------
+# MEAN
+# for numerical columns
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='mean')
+
+# ---------------------------------------------------------
+# MEDIAN
+# for outliers
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='median')
+
+# ---------------------------------------------------------
+# MOST FREQUENT
+# categorical columns
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='most_frequent')
+
+# Example:
+# df["Age"] = imputer.fit_transform(df[["Age"]])
+
+# =========================================================
+# 5. HANDLE CATEGORICAL DATA
+# =========================================================
+
+# ---------------------------------------------------------
+# IF TEXT DATA EXISTS:
+#
+# Male/Female
+# City names
+# ---------------------------------------------------------
+
+le = LabelEncoder()
+
+for col in df.columns:
+
+    if df[col].dtype == 'object':
+
+        df[col] = le.fit_transform(df[col])
+
+# =========================================================
+# 6. FEATURES AND TARGET
+# =========================================================
+
+# CHANGE TARGET COLUMN IF REQUIRED
+
+X = df.drop("Purchased", axis=1)
+
+y = df["Purchased"]
+
+# =========================================================
+# 7. FEATURE SCALING
+# =========================================================
+
+# ---------------------------------------------------------
+# IMPORTANT:
+#
+# PCA uses variance.
+#
+# Scaling prevents large-value
+# features from dominating.
+# ---------------------------------------------------------
+
+scaler = StandardScaler()
+
+X_scaled = scaler.fit_transform(X)
+
+# =========================================================
+# 8. TRAIN TEST SPLIT
+# =========================================================
+
+X_train, X_test, y_train, y_test = train_test_split(
+
+    X_scaled,
+    y,
+
+    test_size=0.2,
+
+    random_state=42,
+
+    stratify=y
+)
+
+# =========================================================
+# 9. PCA
+# =========================================================
+
+# ---------------------------------------------------------
+# PCA:
+# unsupervised dimensionality reduction
+# ---------------------------------------------------------
+
+pca = PCA(n_components=2)
+
+X_train_pca = pca.fit_transform(X_train)
+
+X_test_pca = pca.transform(X_test)
+
+# =========================================================
+# PCA VISUALIZATION
+# =========================================================
+
+plt.figure(figsize=(7,5))
+
+plt.scatter(
+
+    X_train_pca[:,0],
+
+    X_train_pca[:,1],
+
+    c=y_train
+)
+
+plt.xlabel("PC1")
+
+plt.ylabel("PC2")
+
+plt.title("PCA Projection")
+
+plt.show()
+
+# =========================================================
+# PCA MODEL
+# =========================================================
+
+pca_model = LogisticRegression()
+
+pca_model.fit(
+
+    X_train_pca,
+
+    y_train
+)
+
+y_pred_pca = pca_model.predict(
+
+    X_test_pca
+)
+
+# =========================================================
+# PCA EVALUATION
+# =========================================================
+
+print("\n===== PCA RESULTS =====\n")
+
+print("Accuracy :",
+      accuracy_score(y_test,
+                     y_pred_pca))
+
+# =========================================================
+# 10. LDA
+# =========================================================
+
+# ---------------------------------------------------------
+# LDA:
+# supervised dimensionality reduction
+# ---------------------------------------------------------
+
+lda = LinearDiscriminantAnalysis(
+
+    n_components=1
+)
+
+X_train_lda = lda.fit_transform(
+
+    X_train,
+
+    y_train
+)
+
+X_test_lda = lda.transform(X_test)
+
+# =========================================================
+# LDA VISUALIZATION
+# =========================================================
+
+plt.figure(figsize=(7,5))
+
+plt.scatter(
+
+    X_train_lda,
+
+    np.zeros_like(X_train_lda),
+
+    c=y_train
+)
+
+plt.xlabel("LD1")
+
+plt.title("LDA Projection")
+
+plt.show()
+
+# =========================================================
+# LDA MODEL
+# =========================================================
+
+lda_model = LogisticRegression()
+
+lda_model.fit(
+
+    X_train_lda,
+
+    y_train
+)
+
+y_pred_lda = lda_model.predict(
+
+    X_test_lda
+)
+
+# =========================================================
+# LDA EVALUATION
+# =========================================================
+
+accuracy = accuracy_score(
+
+    y_test,
+
+    y_pred_lda
+)
+
+precision = precision_score(
+
+    y_test,
+
+    y_pred_lda
+)
+
+recall = recall_score(
+
+    y_test,
+
+    y_pred_lda
+)
+
+f1 = f1_score(
+
+    y_test,
+
+    y_pred_lda
+)
+
+cm = confusion_matrix(
+
+    y_test,
+
+    y_pred_lda
+)
+
+print("\n===== LDA RESULTS =====\n")
+
+print("Accuracy :", accuracy)
+
+print("Precision :", precision)
+
+print("Recall :", recall)
+
+print("F1 Score :", f1)
+
+print("\nClassification Report:\n")
+
+print(classification_report(
+    y_test,
+    y_pred_lda
+))
+
+# =========================================================
+# CONFUSION MATRIX
+# =========================================================
+
+plt.figure(figsize=(5,4))
+
+sns.heatmap(
+
+    cm,
+
+    annot=True,
+
+    fmt='d',
+
+    cmap='Greens'
+)
+
+plt.title("LDA Confusion Matrix")
+
+plt.show()
+
+# =========================================================
+# 11. PCA vs LDA COMPARISON
+# =========================================================
+
+methods = ["PCA", "LDA"]
+
+accuracies = [
+
+    accuracy_score(y_test,
+                   y_pred_pca),
+
+    accuracy
+]
+
+plt.figure(figsize=(6,4))
+
+plt.bar(
+
+    methods,
+
+    accuracies
+)
+
+plt.ylabel("Accuracy")
+
+plt.title("PCA vs LDA")
+
+plt.show()
+
+# =========================================================
+# 12. EXPLAINED VARIANCE
+# =========================================================
+
+print("\n===== PCA EXPLAINED VARIANCE =====\n")
+
+print(pca.explained_variance_ratio_)
+
+# =========================================================
+# 13. EIGENVALUES
+# =========================================================
+
+print("\n===== PCA EIGENVALUES =====\n")
+
+print(pca.explained_variance_)
+
+# =========================================================
+# 14. COMPONENTS
+# =========================================================
+
+print("\n===== PCA COMPONENTS =====\n")
+
+print(pca.components_)
+
+# =========================================================
+# 15. CONCLUSION
+# =========================================================
+
+print("\n===== CONCLUSION =====\n")
+
+print("""
+PCA and LDA were successfully implemented.
+
+Preprocessing:
+- missing value handling
+- encoding
+- feature scaling
+
+PCA:
+- unsupervised
+- variance maximization
+
+LDA:
+- supervised
+- class separation maximization
+
+Evaluation metrics:
+- Accuracy
+- Precision
+- Recall
+- F1 Score
+- Confusion Matrix
+
+were used to evaluate performance.
+""")

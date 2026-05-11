@@ -1,0 +1,589 @@
+# =========================================================
+# PCA & LDA
+# SYNTHETIC DATASET VERSION
+# =========================================================
+
+# =========================================================
+# 1. IMPORT LIBRARIES
+# =========================================================
+
+import numpy as np
+import pandas as pd
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# synthetic dataset generation
+from sklearn.datasets import make_classification
+
+# preprocessing
+from sklearn.preprocessing import StandardScaler
+
+# train test split
+from sklearn.model_selection import train_test_split
+
+# dimensionality reduction
+from sklearn.decomposition import PCA
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+
+# classifier
+from sklearn.linear_model import LogisticRegression
+
+# evaluation metrics
+from sklearn.metrics import (
+
+    accuracy_score,
+
+    precision_score,
+
+    recall_score,
+
+    f1_score,
+
+    confusion_matrix,
+
+    classification_report
+)
+
+# =========================================================
+# 2. CREATE SYNTHETIC DATASET
+# =========================================================
+
+# ---------------------------------------------------------
+# make_classification:
+#
+# creates classification dataset
+#
+# n_features = total features
+#
+# n_informative =
+# useful features
+#
+# n_classes =
+# target classes
+# ---------------------------------------------------------
+
+# =========================================================
+# CREATE BETTER SYNTHETIC DATASET
+# =========================================================
+
+X, y = make_classification(
+
+    n_samples=500,
+
+    n_features=8,
+
+    n_informative=6,
+
+    n_redundant=0,
+
+    n_classes=3,
+
+    n_clusters_per_class=1,
+
+    class_sep=3.0,
+
+    random_state=42
+)
+
+# dataframe
+columns = [
+
+    f"Feature_{i}"
+
+    for i in range(1,9)
+]
+
+df = pd.DataFrame(
+
+    X,
+
+    columns=columns
+)
+
+df['Target'] = y
+
+print("\n===== DATASET =====\n")
+
+print(df.head())
+
+# =========================================================
+# 3. DATASET INFORMATION
+# =========================================================
+
+print("\n===== DATASET INFO =====\n")
+
+print(df.info())
+
+print("\n===== NULL VALUES =====\n")
+
+print(df.isnull().sum())
+
+# =========================================================
+# 4. CORRELATION HEATMAP
+# =========================================================
+
+plt.figure(figsize=(10,7))
+
+sns.heatmap(
+
+    df.corr(),
+
+    cmap='coolwarm'
+)
+
+plt.title("Feature Correlation")
+
+plt.show()
+
+# =========================================================
+# 5. FEATURES AND TARGET
+# =========================================================
+
+X = df.drop("Target", axis=1)
+
+y = df["Target"]
+
+# =========================================================
+# 6. FEATURE SCALING
+# =========================================================
+
+# ---------------------------------------------------------
+# IMPORTANT:
+#
+# PCA uses variance.
+#
+# Features with large values dominate
+# without scaling.
+# ---------------------------------------------------------
+
+scaler = StandardScaler()
+
+X_scaled = scaler.fit_transform(X)
+
+# =========================================================
+# 7. TRAIN TEST SPLIT
+# =========================================================
+
+X_train, X_test, y_train, y_test = train_test_split(
+
+    X_scaled,
+    y,
+
+    test_size=0.2,
+
+    random_state=42,
+
+    stratify=y
+)
+
+# =========================================================
+# 8. PCA
+# =========================================================
+
+# ---------------------------------------------------------
+# PCA:
+#
+# unsupervised dimensionality reduction
+#
+# maximizes variance
+# ---------------------------------------------------------
+
+pca = PCA(n_components=4)
+
+X_train_pca = pca.fit_transform(X_train)
+
+X_test_pca = pca.transform(X_test)
+
+# =========================================================
+# EXPLAINED VARIANCE
+# =========================================================
+
+print("\n===== PCA EXPLAINED VARIANCE =====\n")
+
+print(pca.explained_variance_ratio_)
+
+# cumulative variance
+cum_var = np.cumsum(
+
+    pca.explained_variance_ratio_
+)
+
+print("\nCumulative Variance :")
+
+print(cum_var)
+
+# =========================================================
+# PCA VISUALIZATION
+# =========================================================
+
+plt.figure(figsize=(7,5))
+
+plt.scatter(
+
+    X_train_pca[:,0],
+
+    X_train_pca[:,1],
+
+    c=y_train
+)
+
+plt.xlabel("Principal Component 1")
+
+plt.ylabel("Principal Component 2")
+
+plt.title("PCA Projection")
+
+plt.show()
+
+# =========================================================
+# PCA CLASSIFICATION
+# =========================================================
+
+pca_model = LogisticRegression()
+
+pca_model.fit(
+
+    X_train_pca,
+
+    y_train
+)
+
+y_pred_pca = pca_model.predict(
+
+    X_test_pca
+)
+
+# =========================================================
+# PCA EVALUATION
+# =========================================================
+
+pca_accuracy = accuracy_score(
+
+    y_test,
+
+    y_pred_pca
+)
+
+print("\n===== PCA RESULTS =====\n")
+
+print("Accuracy :", pca_accuracy)
+
+print("\nClassification Report:\n")
+
+print(classification_report(
+    y_test,
+    y_pred_pca
+))
+
+# =========================================================
+# PCA CONFUSION MATRIX
+# =========================================================
+
+cm_pca = confusion_matrix(
+
+    y_test,
+
+    y_pred_pca
+)
+
+plt.figure(figsize=(5,4))
+
+sns.heatmap(
+
+    cm_pca,
+
+    annot=True,
+
+    fmt='d',
+
+    cmap='Blues'
+)
+
+plt.title("PCA Confusion Matrix")
+
+plt.show()
+
+# =========================================================
+# 9. LDA
+# =========================================================
+
+# ---------------------------------------------------------
+# LDA:
+#
+# supervised dimensionality reduction
+#
+# maximizes class separability
+# ---------------------------------------------------------
+
+lda = LinearDiscriminantAnalysis(
+
+    n_components=2
+)
+
+X_train_lda = lda.fit_transform(
+
+    X_train,
+
+    y_train
+)
+
+X_test_lda = lda.transform(X_test)
+
+# =========================================================
+# LDA VISUALIZATION
+# =========================================================
+
+plt.figure(figsize=(7,5))
+
+plt.scatter(
+
+    X_train_lda[:,0],
+
+    X_train_lda[:,1],
+
+    c=y_train
+)
+
+plt.xlabel("LD 1")
+
+plt.ylabel("LD 2")
+
+plt.title("LDA Projection")
+
+plt.show()
+
+# =========================================================
+# LDA CLASSIFICATION
+# =========================================================
+
+lda_model = LogisticRegression()
+
+lda_model.fit(
+
+    X_train_lda,
+
+    y_train
+)
+
+y_pred_lda = lda_model.predict(
+
+    X_test_lda
+)
+
+# =========================================================
+# LDA EVALUATION
+# =========================================================
+
+lda_accuracy = accuracy_score(
+
+    y_test,
+
+    y_pred_lda
+)
+
+lda_precision = precision_score(
+
+    y_test,
+
+    y_pred_lda,
+
+    average='weighted'
+)
+
+lda_recall = recall_score(
+
+    y_test,
+
+    y_pred_lda,
+
+    average='weighted'
+)
+
+lda_f1 = f1_score(
+
+    y_test,
+
+    y_pred_lda,
+
+    average='weighted'
+)
+
+print("\n===== LDA RESULTS =====\n")
+
+print("Accuracy :", lda_accuracy)
+
+print("Precision :", lda_precision)
+
+print("Recall :", lda_recall)
+
+print("F1 Score :", lda_f1)
+
+print("\nClassification Report:\n")
+
+print(classification_report(
+    y_test,
+    y_pred_lda
+))
+
+# =========================================================
+# LDA CONFUSION MATRIX
+# =========================================================
+
+cm_lda = confusion_matrix(
+
+    y_test,
+
+    y_pred_lda
+)
+
+plt.figure(figsize=(5,4))
+
+sns.heatmap(
+
+    cm_lda,
+
+    annot=True,
+
+    fmt='d',
+
+    cmap='Greens'
+)
+
+plt.title("LDA Confusion Matrix")
+
+plt.show()
+
+# =========================================================
+# 10. PCA vs LDA COMPARISON
+# =========================================================
+
+comparison_df = pd.DataFrame({
+
+    "Method":[
+
+        "PCA",
+
+        "LDA"
+    ],
+
+    "Accuracy":[
+
+        pca_accuracy,
+
+        lda_accuracy
+    ]
+})
+
+print("\n===== PCA vs LDA =====\n")
+
+print(comparison_df)
+
+# =========================================================
+# COMPARISON GRAPH
+# =========================================================
+
+plt.figure(figsize=(6,4))
+
+plt.bar(
+
+    comparison_df["Method"],
+
+    comparison_df["Accuracy"]
+)
+
+plt.ylabel("Accuracy")
+
+plt.title("PCA vs LDA Comparison")
+
+plt.show()
+
+# =========================================================
+# PCA EIGENVALUES
+# =========================================================
+
+print("\n===== PCA EIGENVALUES =====\n")
+
+print(pca.explained_variance_)
+
+# =========================================================
+# PCA COMPONENTS
+# =========================================================
+
+print("\n===== PCA COMPONENTS =====\n")
+
+print(pca.components_)
+
+# =========================================================
+# LDA SCALINGS
+# =========================================================
+
+print("\n===== LDA SCALINGS =====\n")
+
+print(lda.scalings_)
+
+# =========================================================
+# ACTUAL vs PREDICTED
+# =========================================================
+
+plt.figure(figsize=(7,5))
+
+plt.scatter(
+
+    range(len(y_test)),
+
+    y_test,
+
+    label='Actual'
+)
+
+plt.scatter(
+
+    range(len(y_pred_lda)),
+
+    y_pred_lda,
+
+    label='Predicted'
+)
+
+plt.legend()
+
+plt.title("Actual vs Predicted (LDA)")
+
+plt.show()
+
+# =========================================================
+# 11. CONCLUSION
+# =========================================================
+
+print("\n===== CONCLUSION =====\n")
+
+print("""
+PCA and LDA were successfully implemented.
+
+PCA:
+- unsupervised
+- variance maximization
+
+LDA:
+- supervised
+- class separability maximization
+
+Concepts covered:
+- dimensionality reduction
+- feature transformation
+- explained variance
+- eigenvalues
+- discriminant directions
+
+Evaluation metrics:
+- Accuracy
+- Precision
+- Recall
+- F1 Score
+- Confusion Matrix
+
+LDA generally performs better
+for classification tasks because
+it uses class labels.
+""")

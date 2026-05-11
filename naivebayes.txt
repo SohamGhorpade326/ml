@@ -1,0 +1,425 @@
+# =========================================================
+# NAIVE BAYES CLASSIFICATION
+# SYNTHETIC DATASET VERSION
+# =========================================================
+
+# =========================================================
+# 1. IMPORT LIBRARIES
+# =========================================================
+
+# pandas -> dataset handling
+import pandas as pd
+
+# numpy -> mathematical operations
+import numpy as np
+
+# Label Encoding
+from sklearn.preprocessing import LabelEncoder
+
+# Naive Bayes model
+from sklearn.naive_bayes import CategoricalNB
+
+# Evaluation metrics
+from sklearn.metrics import (
+    confusion_matrix,
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    classification_report
+)
+
+# =========================================================
+# 2. CREATE SYNTHETIC DATASET
+# =========================================================
+
+# ---------------------------------------------------------
+# Example:
+# Laptop Purchase Prediction
+#
+# Target:
+# Buys_Laptop
+# ---------------------------------------------------------
+
+data = {
+
+    "Age": [
+        "<=30","<=30","31-40",">40",">40",
+        ">40","31-40","<=30","<=30",">40",
+        "<=30","31-40","31-40",">40",
+        "<=30","31-40",">40","<=30"
+    ],
+
+    "Income": [
+        "High","High","High","Medium","Low",
+        "Low","Low","Medium","Low","Medium",
+        "Medium","Medium","High","Medium",
+        "Low","High","Medium","High"
+    ],
+
+    "Student": [
+        "No","No","No","No","Yes",
+        "Yes","Yes","No","Yes","Yes",
+        "Yes","No","Yes","No",
+        "Yes","Yes","No","Yes"
+    ],
+
+    "Credit_Rating": [
+        "Fair","Excellent","Fair","Fair","Fair",
+        "Excellent","Excellent","Fair","Fair","Fair",
+        "Excellent","Excellent","Fair","Excellent",
+        "Fair","Fair","Excellent","Fair"
+    ],
+
+    "Buys_Laptop": [
+        "No","No","Yes","Yes","Yes",
+        "No","Yes","No","Yes","Yes",
+        "Yes","Yes","Yes","No",
+        "Yes","Yes","No","Yes"
+    ]
+}
+
+df = pd.DataFrame(data)
+
+print("\n===== DATASET =====\n")
+print(df)
+
+# =========================================================
+# 3. BASIC INFORMATION
+# =========================================================
+
+print("\n===== DATASET INFO =====\n")
+print(df.info())
+
+print("\n===== NULL VALUES =====\n")
+print(df.isnull().sum())
+
+# =========================================================
+# 4. PRIOR PROBABILITIES
+# =========================================================
+
+# ---------------------------------------------------------
+# PRIOR PROBABILITY:
+#
+# P(Class)
+#
+# Example:
+# P(Yes)
+# P(No)
+# ---------------------------------------------------------
+
+total = len(df)
+
+prior_yes = len(
+    df[df["Buys_Laptop"]=="Yes"]
+) / total
+
+prior_no = len(
+    df[df["Buys_Laptop"]=="No"]
+) / total
+
+print("\n===== PRIOR PROBABILITIES =====\n")
+
+print("P(Yes) =", prior_yes)
+
+print("P(No) =", prior_no)
+
+# =========================================================
+# 5. CONDITIONAL PROBABILITIES
+# =========================================================
+
+# ---------------------------------------------------------
+# CONDITIONAL PROBABILITY:
+#
+# P(feature=value | class)
+#
+# Example:
+# P(Age<=30 | Yes)
+# ---------------------------------------------------------
+
+features = [
+    "Age",
+    "Income",
+    "Student",
+    "Credit_Rating"
+]
+
+print("\n===== CONDITIONAL PROBABILITIES =====\n")
+
+for feature in features:
+
+    print(f"\nFeature : {feature}")
+
+    for value in df[feature].unique():
+
+        p_yes = len(
+            df[
+                (df[feature]==value) &
+                (df["Buys_Laptop"]=="Yes")
+            ]
+        ) / len(df[df["Buys_Laptop"]=="Yes"])
+
+        p_no = len(
+            df[
+                (df[feature]==value) &
+                (df["Buys_Laptop"]=="No")
+            ]
+        ) / len(df[df["Buys_Laptop"]=="No"])
+
+        print(
+            f"P({feature}={value} | Yes) =",
+            p_yes
+        )
+
+        print(
+            f"P({feature}={value} | No) =",
+            p_no
+        )
+
+# =========================================================
+# 6. MANUAL CLASSIFICATION
+# =========================================================
+
+# ---------------------------------------------------------
+# X = (<=30, Medium, Yes, Fair)
+#
+# Formula:
+#
+# P(X|C) * P(C)
+# ---------------------------------------------------------
+
+print("\n===== MANUAL CLASSIFICATION =====\n")
+
+P_yes = (
+    (3/12) *
+    (4/12) *
+    (8/12) *
+    (8/12)
+)
+
+P_no = (
+    (3/6) *
+    (2/6) *
+    (1/6) *
+    (2/6)
+)
+
+posterior_yes = P_yes * prior_yes
+
+posterior_no = P_no * prior_no
+
+print("P(X|Yes)*P(Yes) =",
+      posterior_yes)
+
+print("P(X|No)*P(No) =",
+      posterior_no)
+
+if posterior_yes > posterior_no:
+
+    print("X belongs to class YES")
+
+else:
+
+    print("X belongs to class NO")
+
+# =========================================================
+# 7. ENCODING
+# =========================================================
+
+# ---------------------------------------------------------
+# Naive Bayes requires numerical data
+#
+# Label Encoding converts:
+#
+# Yes -> 1
+# No -> 0
+# ---------------------------------------------------------
+
+le_dict = {}
+
+for col in df.columns:
+
+    le = LabelEncoder()
+
+    df[col] = le.fit_transform(df[col])
+
+    le_dict[col] = le
+
+print("\n===== ENCODED DATASET =====\n")
+print(df)
+
+# =========================================================
+# 8. FEATURES AND TARGET
+# =========================================================
+
+X = df.drop("Buys_Laptop", axis=1)
+
+y = df["Buys_Laptop"]
+
+# =========================================================
+# 9. MODEL TRAINING
+# =========================================================
+
+# ---------------------------------------------------------
+# CategoricalNB:
+#
+# used for categorical datasets
+# ---------------------------------------------------------
+
+model = CategoricalNB()
+
+model.fit(X, y)
+
+# =========================================================
+# 10. PREDICTION
+# =========================================================
+
+y_pred = model.predict(X)
+
+# =========================================================
+# 11. EVALUATION METRICS
+# =========================================================
+
+# =========================================================
+# ACCURACY
+# =========================================================
+#
+# correct predictions / total predictions
+# ---------------------------------------------------------
+
+accuracy = accuracy_score(y, y_pred)
+
+# =========================================================
+# PRECISION
+# =========================================================
+#
+# TP / (TP + FP)
+# ---------------------------------------------------------
+
+precision = precision_score(y, y_pred)
+
+# =========================================================
+# RECALL
+# =========================================================
+#
+# TP / (TP + FN)
+# ---------------------------------------------------------
+
+recall = recall_score(y, y_pred)
+
+# =========================================================
+# F1 SCORE
+# =========================================================
+#
+# harmonic mean of:
+# precision and recall
+# ---------------------------------------------------------
+
+f1 = f1_score(y, y_pred)
+
+# =========================================================
+# CONFUSION MATRIX
+# =========================================================
+
+cm = confusion_matrix(y, y_pred)
+
+print("\n===== MODEL EVALUATION =====\n")
+
+print("Accuracy :", accuracy)
+
+print("Precision :", precision)
+
+print("Recall :", recall)
+
+print("F1 Score :", f1)
+
+print("\nConfusion Matrix :\n", cm)
+
+# =========================================================
+# CLASSIFICATION REPORT
+# =========================================================
+
+print("\n===== CLASSIFICATION REPORT =====\n")
+
+print(classification_report(y, y_pred))
+
+# =========================================================
+# 12. MODEL INTERNALS
+# =========================================================
+
+# ---------------------------------------------------------
+# class_log_prior_
+# stores log prior probabilities
+#
+# feature_log_prob_
+# stores log likelihood probabilities
+# ---------------------------------------------------------
+
+print("\n===== MODEL CLASS LOG PRIOR =====\n")
+
+print(model.class_log_prior_)
+
+print("\n===== MODEL FEATURE LOG PROBABILITIES =====\n")
+
+print(model.feature_log_prob_)
+
+# =========================================================
+# 13. TEST PREDICTION
+# =========================================================
+
+# ---------------------------------------------------------
+# Predict:
+#
+# Age = <=30
+# Income = Medium
+# Student = Yes
+# Credit = Fair
+# ---------------------------------------------------------
+
+X_test = pd.DataFrame({
+
+    "Age":["<=30"],
+
+    "Income":["Medium"],
+
+    "Student":["Yes"],
+
+    "Credit_Rating":["Fair"]
+
+})
+
+# encode test data
+for col in X_test.columns:
+
+    X_test[col] = le_dict[col].transform(X_test[col])
+
+prediction = model.predict(X_test)
+
+prediction_label = le_dict[
+    "Buys_Laptop"
+].inverse_transform(prediction)
+
+print("\nPrediction for Given X :",
+      prediction_label[0])
+
+# =========================================================
+# 14. CONCLUSION
+# =========================================================
+
+print("\n===== CONCLUSION =====\n")
+
+print("""
+Naive Bayes Classification was successfully implemented.
+
+Bayes Theorem and conditional probabilities
+were used for prediction.
+
+Evaluation metrics used:
+- Accuracy
+- Precision
+- Recall
+- F1 Score
+- Confusion Matrix
+
+The model showed good classification performance.
+""")

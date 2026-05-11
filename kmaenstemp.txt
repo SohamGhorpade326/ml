@@ -1,0 +1,409 @@
+# =========================================================
+# KMEANS TEMPLATE FOR ANY DATASET
+# USE THIS IN ML LAB ESE
+# =========================================================
+
+# =========================================================
+# 1. IMPORT LIBRARIES
+# =========================================================
+
+import numpy as np
+import pandas as pd
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# preprocessing
+from sklearn.preprocessing import (
+
+    StandardScaler,
+
+    LabelEncoder
+)
+
+# missing values
+from sklearn.impute import SimpleImputer
+
+# KMeans
+from sklearn.cluster import KMeans
+
+# PCA
+from sklearn.decomposition import PCA
+
+# evaluation metrics
+from sklearn.metrics import (
+
+    silhouette_score,
+
+    adjusted_rand_score
+)
+
+# =========================================================
+# 2. LOAD DATASET
+# =========================================================
+
+# CSV FILE
+# df = pd.read_csv("data.csv")
+
+# EXCEL FILE
+# df = pd.read_excel("data.xlsx")
+
+# SAMPLE DATASET
+data = {
+
+    "Age":[22,25,47,52,46,56,23,24,34,45],
+
+    "Salary":[25000,32000,52000,64000,58000,
+              72000,28000,30000,45000,61000],
+
+    "Experience":[1,2,10,12,9,15,1,2,7,11]
+}
+
+df = pd.DataFrame(data)
+
+print("\n===== DATASET =====\n")
+
+print(df)
+
+# =========================================================
+# 3. BASIC INFORMATION
+# =========================================================
+
+print("\n===== DATASET INFO =====\n")
+
+print(df.info())
+
+print("\n===== NULL VALUES =====\n")
+
+print(df.isnull().sum())
+
+# =========================================================
+# 4. HANDLE NULL VALUES
+# =========================================================
+
+# ---------------------------------------------------------
+# MEAN
+# for numerical columns
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='mean')
+
+# ---------------------------------------------------------
+# MEDIAN
+# for outliers
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='median')
+
+# ---------------------------------------------------------
+# MOST FREQUENT
+# categorical columns
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='most_frequent')
+
+# Example:
+# df["Age"] = imputer.fit_transform(df[["Age"]])
+
+# =========================================================
+# 5. HANDLE CATEGORICAL DATA
+# =========================================================
+
+# ---------------------------------------------------------
+# IF TEXT DATA EXISTS:
+#
+# Male/Female
+# City names
+# ---------------------------------------------------------
+
+le = LabelEncoder()
+
+for col in df.columns:
+
+    if df[col].dtype == 'object':
+
+        df[col] = le.fit_transform(df[col])
+
+# =========================================================
+# 6. FEATURE SCALING
+# =========================================================
+
+# ---------------------------------------------------------
+# IMPORTANT:
+#
+# KMeans uses Euclidean Distance.
+#
+# Without scaling:
+# large-value features dominate.
+# ---------------------------------------------------------
+
+scaler = StandardScaler()
+
+X_scaled = scaler.fit_transform(df)
+
+# =========================================================
+# 7. ELBOW METHOD
+# =========================================================
+
+inertia_values = []
+
+k_range = range(1,11)
+
+for k in k_range:
+
+    model = KMeans(
+
+        n_clusters=k,
+
+        random_state=42
+    )
+
+    model.fit(X_scaled)
+
+    inertia_values.append(
+
+        model.inertia_
+    )
+
+# =========================================================
+# ELBOW GRAPH
+# =========================================================
+
+plt.figure(figsize=(7,5))
+
+plt.plot(
+
+    k_range,
+
+    inertia_values,
+
+    marker='o'
+)
+
+plt.xlabel("Number of Clusters")
+
+plt.ylabel("Inertia")
+
+plt.title("Elbow Method")
+
+plt.grid(True)
+
+plt.show()
+
+# =========================================================
+# 8. FINAL KMEANS
+# =========================================================
+
+# ---------------------------------------------------------
+# CHANGE K BASED ON ELBOW GRAPH
+# ---------------------------------------------------------
+
+k = 3
+
+model = KMeans(
+
+    n_clusters=k,
+
+    random_state=42
+)
+
+labels = model.fit_predict(X_scaled)
+
+# add cluster labels
+df['Cluster'] = labels
+
+print("\n===== CLUSTER LABELS =====\n")
+
+print(df)
+
+# =========================================================
+# 9. PCA FOR VISUALIZATION
+# =========================================================
+
+pca = PCA(n_components=2)
+
+X_pca = pca.fit_transform(X_scaled)
+
+# =========================================================
+# 10. CLUSTER VISUALIZATION
+# =========================================================
+
+plt.figure(figsize=(7,5))
+
+for cluster in range(k):
+
+    plt.scatter(
+
+        X_pca[labels == cluster, 0],
+
+        X_pca[labels == cluster, 1],
+
+        label=f"Cluster {cluster}"
+    )
+
+# centroids
+centroids_pca = pca.transform(
+
+    model.cluster_centers_
+)
+
+plt.scatter(
+
+    centroids_pca[:,0],
+
+    centroids_pca[:,1],
+
+    marker='x',
+
+    s=200,
+
+    label='Centroids'
+)
+
+plt.xlabel("PCA 1")
+
+plt.ylabel("PCA 2")
+
+plt.title("KMeans Clustering")
+
+plt.legend()
+
+plt.show()
+
+# =========================================================
+# 11. SILHOUETTE SCORE
+# =========================================================
+
+# ---------------------------------------------------------
+# closer to 1:
+# better clustering
+# ---------------------------------------------------------
+
+sil_score = silhouette_score(
+
+    X_scaled,
+
+    labels
+)
+
+print("\nSilhouette Score :",
+      sil_score)
+
+# =========================================================
+# 12. CLUSTER MEANS
+# =========================================================
+
+cluster_means = df.groupby(
+
+    'Cluster'
+).mean()
+
+print("\n===== CLUSTER MEANS =====\n")
+
+print(cluster_means)
+
+# =========================================================
+# 13. FEATURE DISTRIBUTION
+# =========================================================
+
+plt.figure(figsize=(7,5))
+
+sns.boxplot(
+
+    x='Cluster',
+
+    y=df.columns[0],
+
+    data=df
+)
+
+plt.title("Feature Distribution Across Clusters")
+
+plt.show()
+
+# =========================================================
+# 14. CENTROID MOVEMENT
+# =========================================================
+
+kmeans_iter = KMeans(
+
+    n_clusters=k,
+
+    init='random',
+
+    max_iter=1,
+
+    n_init=1,
+
+    random_state=42
+)
+
+centroids_history = []
+
+for i in range(10):
+
+    kmeans_iter.fit(X_scaled)
+
+    centroids_history.append(
+
+        kmeans_iter.cluster_centers_
+    )
+
+    kmeans_iter.max_iter += 1
+
+# =========================================================
+# CENTROID MOVEMENT GRAPH
+# =========================================================
+
+plt.figure(figsize=(7,5))
+
+for i, centroids in enumerate(centroids_history):
+
+    centroids_pca = pca.transform(centroids)
+
+    plt.scatter(
+
+        centroids_pca[:,0],
+
+        centroids_pca[:,1],
+
+        label=f"Iter {i+1}"
+    )
+
+plt.xlabel("PCA 1")
+
+plt.ylabel("PCA 2")
+
+plt.title("Centroid Movement")
+
+plt.legend()
+
+plt.show()
+
+# =========================================================
+# 15. CONCLUSION
+# =========================================================
+
+print("\n===== CONCLUSION =====\n")
+
+print("""
+KMeans clustering was successfully implemented.
+
+Preprocessing:
+- missing value handling
+- encoding
+- feature scaling
+
+Concepts covered:
+- Elbow Method
+- PCA
+- Cluster visualization
+- Centroid movement
+- Inertia / WCSS
+
+Evaluation metric:
+- Silhouette Score
+
+KMeans grouped similar data
+points into meaningful clusters.
+""")

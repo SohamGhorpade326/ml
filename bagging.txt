@@ -1,0 +1,799 @@
+# =========================================================
+# ENSEMBLE LEARNING USING RANDOM FOREST
+# SYNTHETIC DATASET VERSION
+# =========================================================
+
+# =========================================================
+# 1. IMPORT LIBRARIES
+# =========================================================
+
+import pandas as pd
+import numpy as np
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# train test split
+from sklearn.model_selection import (
+    train_test_split,
+    cross_val_score
+)
+
+# models
+from sklearn.tree import DecisionTreeClassifier
+
+from sklearn.ensemble import (
+
+    RandomForestClassifier,
+
+    BaggingClassifier,
+
+    AdaBoostClassifier
+)
+
+# evaluation metrics
+from sklearn.metrics import (
+
+    accuracy_score,
+
+    precision_score,
+
+    recall_score,
+
+    f1_score,
+
+    confusion_matrix,
+
+    classification_report
+)
+
+# =========================================================
+# 2. CREATE SYNTHETIC DATASET
+# =========================================================
+
+# ---------------------------------------------------------
+# Example:
+# Customer Purchase Prediction
+#
+# Features:
+# Age
+# Salary
+# Experience
+#
+# Target:
+# Purchased
+# ---------------------------------------------------------
+
+np.random.seed(42)
+
+n = 300
+
+age = np.random.randint(20, 60, n)
+
+salary = np.random.randint(20000, 120000, n)
+
+experience = np.random.randint(0, 20, n)
+
+purchased = []
+
+for i in range(n):
+
+    if salary[i] > 60000 and experience[i] > 5:
+
+        purchased.append(1)
+
+    elif age[i] > 35 and salary[i] > 50000:
+
+        purchased.append(1)
+
+    else:
+
+        purchased.append(0)
+
+df = pd.DataFrame({
+
+    "Age": age,
+
+    "Salary": salary,
+
+    "Experience": experience,
+
+    "Purchased": purchased
+})
+
+print("\n===== DATASET =====\n")
+
+print(df.head())
+
+# =========================================================
+# 3. BASIC INFORMATION
+# =========================================================
+
+print("\n===== DATASET INFO =====\n")
+
+print(df.info())
+
+print("\n===== NULL VALUES =====\n")
+
+print(df.isnull().sum())
+
+# =========================================================
+# 4. TARGET DISTRIBUTION
+# =========================================================
+
+plt.figure(figsize=(5,4))
+
+sns.countplot(x='Purchased', data=df)
+
+plt.title("Target Distribution")
+
+plt.show()
+
+# =========================================================
+# 5. FEATURES AND TARGET
+# =========================================================
+
+X = df.drop("Purchased", axis=1)
+
+y = df["Purchased"]
+
+# =========================================================
+# 6. TRAIN TEST SPLIT
+# =========================================================
+
+X_train, X_test, y_train, y_test = train_test_split(
+
+    X,
+    y,
+
+    test_size=0.2,
+
+    random_state=42,
+
+    stratify=y
+)
+
+# =========================================================
+# 7. FEATURE CORRELATION
+# =========================================================
+
+plt.figure(figsize=(8,5))
+
+sns.heatmap(
+
+    df.corr(),
+
+    annot=True,
+
+    cmap="coolwarm"
+)
+
+plt.title("Feature Correlation")
+
+plt.show()
+
+# =========================================================
+# 8. DECISION TREE
+# =========================================================
+
+# ---------------------------------------------------------
+# Single Decision Tree
+# ---------------------------------------------------------
+
+dt_model = DecisionTreeClassifier(
+
+    random_state=42
+)
+
+dt_model.fit(X_train, y_train)
+
+dt_pred = dt_model.predict(X_test)
+
+# evaluation
+dt_accuracy = accuracy_score(y_test, dt_pred)
+
+print("\n===== DECISION TREE =====\n")
+
+print("Accuracy :", dt_accuracy)
+
+# =========================================================
+# CONFUSION MATRIX
+# =========================================================
+
+cm = confusion_matrix(y_test, dt_pred)
+
+plt.figure(figsize=(5,4))
+
+sns.heatmap(
+
+    cm,
+
+    annot=True,
+
+    fmt='d',
+
+    cmap='Blues'
+)
+
+plt.title("Decision Tree Confusion Matrix")
+
+plt.xlabel("Predicted")
+
+plt.ylabel("Actual")
+
+plt.show()
+
+# =========================================================
+# CLASSIFICATION REPORT
+# =========================================================
+
+print("\n===== CLASSIFICATION REPORT =====\n")
+
+print(classification_report(y_test, dt_pred))
+
+# =========================================================
+# 9. CROSS VALIDATION
+# =========================================================
+
+# ---------------------------------------------------------
+# Cross Validation:
+#
+# dataset split multiple times
+#
+# helps reduce bias
+# ---------------------------------------------------------
+
+cv_scores = cross_val_score(
+
+    dt_model,
+
+    X,
+    y,
+
+    cv=5
+)
+
+print("\nCross Validation Scores :")
+
+print(cv_scores)
+
+print("\nMean CV Score :",
+      cv_scores.mean())
+
+# =========================================================
+# 10. BIAS VARIANCE ANALYSIS
+# =========================================================
+
+depths = range(1, 15)
+
+train_scores = []
+
+test_scores = []
+
+for d in depths:
+
+    model = DecisionTreeClassifier(
+
+        max_depth=d,
+
+        random_state=42
+    )
+
+    model.fit(X_train, y_train)
+
+    train_pred = model.predict(X_train)
+
+    test_pred = model.predict(X_test)
+
+    train_scores.append(
+
+        accuracy_score(y_train,
+                       train_pred)
+    )
+
+    test_scores.append(
+
+        accuracy_score(y_test,
+                       test_pred)
+    )
+
+# graph
+plt.figure(figsize=(8,5))
+
+plt.plot(
+
+    depths,
+
+    train_scores,
+
+    label="Training Accuracy"
+)
+
+plt.plot(
+
+    depths,
+
+    test_scores,
+
+    label="Testing Accuracy"
+)
+
+plt.xlabel("Max Depth")
+
+plt.ylabel("Accuracy")
+
+plt.title("Decision Tree Bias Variance")
+
+plt.legend()
+
+plt.show()
+
+# =========================================================
+# 11. FEATURE IMPORTANCE
+# =========================================================
+
+importance = dt_model.feature_importances_
+
+feat_importance = pd.Series(
+
+    importance,
+
+    index=X.columns
+)
+
+plt.figure(figsize=(7,4))
+
+feat_importance.sort_values().plot(
+
+    kind='barh'
+)
+
+plt.title("Feature Importance - Decision Tree")
+
+plt.show()
+
+# =========================================================
+# 12. RANDOM FOREST
+# =========================================================
+
+# ---------------------------------------------------------
+# Random Forest:
+#
+# multiple decision trees
+#
+# final prediction:
+# majority voting
+# ---------------------------------------------------------
+
+rf_model = RandomForestClassifier(
+
+    n_estimators=100,
+
+    random_state=42
+)
+
+rf_model.fit(X_train, y_train)
+
+rf_pred = rf_model.predict(X_test)
+
+# =========================================================
+# RANDOM FOREST EVALUATION
+# =========================================================
+
+rf_accuracy = accuracy_score(
+
+    y_test,
+
+    rf_pred
+)
+
+rf_precision = precision_score(
+
+    y_test,
+
+    rf_pred
+)
+
+rf_recall = recall_score(
+
+    y_test,
+
+    rf_pred
+)
+
+rf_f1 = f1_score(
+
+    y_test,
+
+    rf_pred
+)
+
+print("\n===== RANDOM FOREST =====\n")
+
+print("Accuracy :", rf_accuracy)
+
+print("Precision :", rf_precision)
+
+print("Recall :", rf_recall)
+
+print("F1 Score :", rf_f1)
+
+# =========================================================
+# RANDOM FOREST CONFUSION MATRIX
+# =========================================================
+
+rf_cm = confusion_matrix(
+
+    y_test,
+
+    rf_pred
+)
+
+plt.figure(figsize=(5,4))
+
+sns.heatmap(
+
+    rf_cm,
+
+    annot=True,
+
+    fmt='d',
+
+    cmap='Greens'
+)
+
+plt.title("Random Forest Confusion Matrix")
+
+plt.xlabel("Predicted")
+
+plt.ylabel("Actual")
+
+plt.show()
+
+# =========================================================
+# 13. RANDOM FOREST PERFORMANCE
+# =========================================================
+
+trees = [10, 50, 100, 200]
+
+rf_scores = []
+
+for t in trees:
+
+    model = RandomForestClassifier(
+
+        n_estimators=t,
+
+        random_state=42
+    )
+
+    model.fit(X_train, y_train)
+
+    pred = model.predict(X_test)
+
+    rf_scores.append(
+
+        accuracy_score(y_test,
+                       pred)
+    )
+
+# graph
+plt.figure(figsize=(8,5))
+
+plt.plot(
+
+    trees,
+
+    rf_scores,
+
+    marker='o'
+)
+
+plt.xlabel("Number of Trees")
+
+plt.ylabel("Accuracy")
+
+plt.title("Random Forest Performance")
+
+plt.grid(True)
+
+plt.show()
+
+# =========================================================
+# 14. RANDOM FOREST BIAS VARIANCE
+# =========================================================
+
+rf_train = []
+
+rf_test = []
+
+for d in depths:
+
+    model = RandomForestClassifier(
+
+        n_estimators=100,
+
+        max_depth=d,
+
+        random_state=42
+    )
+
+    model.fit(X_train, y_train)
+
+    train_pred = model.predict(X_train)
+
+    test_pred = model.predict(X_test)
+
+    rf_train.append(
+
+        accuracy_score(y_train,
+                       train_pred)
+    )
+
+    rf_test.append(
+
+        accuracy_score(y_test,
+                       test_pred)
+    )
+
+plt.figure(figsize=(8,5))
+
+plt.plot(
+
+    depths,
+
+    rf_train,
+
+    label="Training Accuracy"
+)
+
+plt.plot(
+
+    depths,
+
+    rf_test,
+
+    label="Testing Accuracy"
+)
+
+plt.xlabel("Max Depth")
+
+plt.ylabel("Accuracy")
+
+plt.title("Random Forest Bias Variance")
+
+plt.legend()
+
+plt.show()
+
+# =========================================================
+# 15. BAGGING
+# =========================================================
+
+# ---------------------------------------------------------
+# Bagging:
+#
+# multiple models trained on
+# random bootstrap samples
+# ---------------------------------------------------------
+
+bag_model = BaggingClassifier(
+
+    estimator=DecisionTreeClassifier(),
+
+    n_estimators=100,
+
+    random_state=42
+)
+
+bag_model.fit(X_train, y_train)
+
+bag_pred = bag_model.predict(X_test)
+
+bag_accuracy = accuracy_score(
+
+    y_test,
+
+    bag_pred
+)
+
+print("\nBagging Accuracy :",
+      bag_accuracy)
+
+# =========================================================
+# 16. ADABOOST
+# =========================================================
+
+# ---------------------------------------------------------
+# AdaBoost:
+#
+# focuses more on wrongly classified samples
+# ---------------------------------------------------------
+
+ada_model = AdaBoostClassifier(
+
+    n_estimators=100,
+
+    learning_rate=0.5,
+
+    random_state=42
+)
+
+ada_model.fit(X_train, y_train)
+
+ada_pred = ada_model.predict(X_test)
+
+ada_accuracy = accuracy_score(
+
+    y_test,
+
+    ada_pred
+)
+
+print("\nAdaBoost Accuracy :",
+      ada_accuracy)
+
+# =========================================================
+# 17. MODEL COMPARISON
+# =========================================================
+
+models = [
+
+    "Decision Tree",
+
+    "Bagging",
+
+    "Random Forest",
+
+    "AdaBoost"
+]
+
+accuracies = [
+
+    dt_accuracy,
+
+    bag_accuracy,
+
+    rf_accuracy,
+
+    ada_accuracy
+]
+
+plt.figure(figsize=(8,5))
+
+plt.bar(
+
+    models,
+
+    accuracies
+)
+
+plt.ylabel("Accuracy")
+
+plt.title("Ensemble Learning Comparison")
+
+plt.show()
+
+# =========================================================
+# 18. RANDOM FOREST FEATURE IMPORTANCE
+# =========================================================
+
+importance = rf_model.feature_importances_
+
+feat_imp = pd.Series(
+
+    importance,
+
+    index=X.columns
+)
+
+plt.figure(figsize=(7,4))
+
+feat_imp.sort_values().plot(
+
+    kind='barh'
+)
+
+plt.title("Feature Importance - Random Forest")
+
+plt.show()
+
+# =========================================================
+# 19. DECISION BOUNDARY
+# =========================================================
+
+# ---------------------------------------------------------
+# only first 2 features used
+# for visualization
+# ---------------------------------------------------------
+
+X_vis = X[["Age", "Salary"]]
+
+X_train_vis, X_test_vis, y_train_vis, y_test_vis = train_test_split(
+
+    X_vis,
+    y,
+
+    test_size=0.2,
+
+    random_state=42
+)
+
+rf_vis = RandomForestClassifier(
+
+    n_estimators=100,
+
+    random_state=42
+)
+
+rf_vis.fit(X_train_vis, y_train_vis)
+
+# meshgrid
+x_min, x_max = X_vis.iloc[:,0].min()-1, X_vis.iloc[:,0].max()+1
+
+y_min, y_max = X_vis.iloc[:,1].min()-1000, X_vis.iloc[:,1].max()+1000
+
+xx, yy = np.meshgrid(
+
+    np.linspace(x_min, x_max, 200),
+
+    np.linspace(y_min, y_max, 200)
+)
+
+Z = rf_vis.predict(
+
+    np.c_[xx.ravel(), yy.ravel()]
+)
+
+Z = Z.reshape(xx.shape)
+
+plt.figure(figsize=(7,5))
+
+plt.contourf(xx, yy, Z, alpha=0.3)
+
+sns.scatterplot(
+
+    x=X_vis.iloc[:,0],
+
+    y=X_vis.iloc[:,1],
+
+    hue=y,
+
+    palette='Set1'
+)
+
+plt.title("Random Forest Decision Boundary")
+
+plt.xlabel("Age")
+
+plt.ylabel("Salary")
+
+plt.show()
+
+# =========================================================
+# 20. CONCLUSION
+# =========================================================
+
+print("\n===== CONCLUSION =====\n")
+
+print("""
+Random Forest and Ensemble Learning
+were successfully implemented.
+
+Techniques used:
+- Decision Tree
+- Bagging
+- Random Forest
+- AdaBoost
+
+Evaluation metrics:
+- Accuracy
+- Precision
+- Recall
+- F1 Score
+- Confusion Matrix
+- Cross Validation
+
+Random Forest reduced overfitting
+and improved prediction accuracy.
+""")

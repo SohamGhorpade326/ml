@@ -1,0 +1,409 @@
+# =========================================================
+# NAIVE BAYES TEMPLATE FOR ANY DATASET
+# USE THIS IN ML LAB ESE
+# =========================================================
+
+# =========================================================
+# 1. IMPORT LIBRARIES
+# =========================================================
+
+import pandas as pd
+import numpy as np
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# preprocessing
+from sklearn.preprocessing import (
+    LabelEncoder,
+    StandardScaler
+)
+
+# train-test split
+from sklearn.model_selection import train_test_split
+
+# Naive Bayes
+from sklearn.naive_bayes import (
+    GaussianNB,
+    CategoricalNB
+)
+
+# missing values
+from sklearn.impute import SimpleImputer
+
+# evaluation metrics
+from sklearn.metrics import (
+
+    accuracy_score,
+
+    precision_score,
+
+    recall_score,
+
+    f1_score,
+
+    confusion_matrix,
+
+    classification_report,
+
+    roc_curve,
+
+    auc
+)
+
+# =========================================================
+# 2. LOAD DATASET
+# =========================================================
+
+# ---------------------------------------------------------
+# CSV FILE
+# ---------------------------------------------------------
+
+# df = pd.read_csv("data.csv")
+
+# ---------------------------------------------------------
+# EXCEL FILE
+# ---------------------------------------------------------
+
+# df = pd.read_excel("data.xlsx")
+
+# ---------------------------------------------------------
+# SAMPLE DATASET
+# ---------------------------------------------------------
+
+data = {
+
+    "Age":[22,25,47,52,46,56,23,24,34,45],
+
+    "Salary":[25000,32000,52000,64000,58000,
+              72000,28000,30000,45000,61000],
+
+    "Gender":[
+        "Male","Female","Male","Male","Female",
+        "Male","Female","Male","Female","Male"
+    ],
+
+    "Purchased":[
+        "No","No","Yes","Yes","Yes",
+        "Yes","No","No","Yes","Yes"
+    ]
+}
+
+df = pd.DataFrame(data)
+
+print("\n===== ORIGINAL DATASET =====\n")
+print(df)
+
+# =========================================================
+# 3. BASIC INFORMATION
+# =========================================================
+
+print("\n===== DATASET INFO =====\n")
+print(df.info())
+
+print("\n===== NULL VALUES =====\n")
+print(df.isnull().sum())
+
+# =========================================================
+# 4. HANDLE MISSING VALUES
+# =========================================================
+
+# =========================================================
+# METHOD 1 -> MEAN
+# =========================================================
+#
+# best for numerical columns
+#
+# Example:
+# age
+# salary
+# marks
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='mean')
+
+# =========================================================
+# METHOD 2 -> MEDIAN
+# =========================================================
+#
+# best for outlier datasets
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='median')
+
+# =========================================================
+# METHOD 3 -> MOST FREQUENT
+# =========================================================
+#
+# best for categorical columns
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='most_frequent')
+
+# Example:
+# df["Age"] = imputer.fit_transform(df[["Age"]])
+
+# =========================================================
+# 5. FEATURES AND TARGET
+# =========================================================
+
+# ---------------------------------------------------------
+# CHANGE TARGET COLUMN IF REQUIRED
+#
+# Examples:
+# Purchased
+# Survived
+# Spam
+# Disease
+# ---------------------------------------------------------
+
+X = df.drop("Purchased", axis=1)
+
+y = df["Purchased"]
+
+# =========================================================
+# 6. HANDLE CATEGORICAL DATA
+# =========================================================
+
+# ---------------------------------------------------------
+# Label Encoding:
+#
+# converts text into numbers
+#
+# Male -> 1
+# Female -> 0
+# ---------------------------------------------------------
+
+le = LabelEncoder()
+
+for col in X.columns:
+
+    if X[col].dtype == "object":
+
+        X[col] = le.fit_transform(X[col])
+
+# encode target
+y = le.fit_transform(y)
+
+# =========================================================
+# 7. FEATURE SCALING
+# =========================================================
+
+# ---------------------------------------------------------
+# GaussianNB works better with scaled data
+# ---------------------------------------------------------
+
+scaler = StandardScaler()
+
+X = scaler.fit_transform(X)
+
+# =========================================================
+# 8. TRAIN TEST SPLIT
+# =========================================================
+
+X_train, X_test, y_train, y_test = train_test_split(
+
+    X,
+    y,
+
+    test_size=0.2,
+
+    random_state=42,
+
+    stratify=y
+)
+
+# =========================================================
+# 9. CREATE MODEL
+# =========================================================
+
+# =========================================================
+# GaussianNB
+# =========================================================
+#
+# Used for continuous numerical data
+# ---------------------------------------------------------
+
+model = GaussianNB()
+
+# =========================================================
+# CategoricalNB
+# =========================================================
+#
+# Used for categorical data
+# ---------------------------------------------------------
+
+# model = CategoricalNB()
+
+# =========================================================
+# 10. TRAIN MODEL
+# =========================================================
+
+model.fit(X_train, y_train)
+
+# =========================================================
+# 11. PREDICTION
+# =========================================================
+
+y_pred = model.predict(X_test)
+
+# =========================================================
+# 12. EVALUATION METRICS
+# =========================================================
+
+accuracy = accuracy_score(y_test, y_pred)
+
+precision = precision_score(y_test, y_pred)
+
+recall = recall_score(y_test, y_pred)
+
+f1 = f1_score(y_test, y_pred)
+
+cm = confusion_matrix(y_test, y_pred)
+
+print("\n===== MODEL RESULTS =====\n")
+
+print("Accuracy :", accuracy)
+
+print("Precision :", precision)
+
+print("Recall :", recall)
+
+print("F1 Score :", f1)
+
+print("\nConfusion Matrix :\n", cm)
+
+# =========================================================
+# CLASSIFICATION REPORT
+# =========================================================
+
+print("\n===== CLASSIFICATION REPORT =====\n")
+
+print(classification_report(y_test, y_pred))
+
+# =========================================================
+# 13. HEATMAP
+# =========================================================
+
+plt.figure(figsize=(8,6))
+
+sns.heatmap(
+    df.corr(numeric_only=True),
+    annot=True,
+    cmap="coolwarm"
+)
+
+plt.title("Feature Correlation Heatmap")
+
+plt.show()
+
+# =========================================================
+# 14. CONFUSION MATRIX HEATMAP
+# =========================================================
+
+plt.figure(figsize=(5,4))
+
+sns.heatmap(
+    cm,
+    annot=True,
+    fmt="d",
+    cmap="Blues"
+)
+
+plt.title("Confusion Matrix")
+
+plt.xlabel("Predicted")
+
+plt.ylabel("Actual")
+
+plt.show()
+
+# =========================================================
+# 15. ROC CURVE
+# =========================================================
+
+# ---------------------------------------------------------
+# ROC Curve:
+#
+# plots:
+# TPR vs FPR
+#
+# AUC closer to 1 -> better model
+# ---------------------------------------------------------
+
+y_prob = model.predict_proba(X_test)[:,1]
+
+fpr, tpr, _ = roc_curve(y_test, y_prob)
+
+roc_auc = auc(fpr, tpr)
+
+plt.figure()
+
+plt.plot(
+    fpr,
+    tpr,
+    label=f"AUC = {roc_auc:.2f}"
+)
+
+# random baseline
+plt.plot([0,1], [0,1], linestyle='--')
+
+plt.xlabel("False Positive Rate")
+
+plt.ylabel("True Positive Rate")
+
+plt.title("ROC Curve")
+
+plt.legend()
+
+plt.show()
+
+# =========================================================
+# 16. ACTUAL VS PREDICTED
+# =========================================================
+
+plt.figure(figsize=(6,5))
+
+plt.scatter(
+    range(len(y_test)),
+    y_test,
+    label="Actual"
+)
+
+plt.scatter(
+    range(len(y_pred)),
+    y_pred,
+    label="Predicted"
+)
+
+plt.legend()
+
+plt.title("Actual vs Predicted")
+
+plt.show()
+
+# =========================================================
+# 17. CONCLUSION
+# =========================================================
+
+print("\n===== CONCLUSION =====\n")
+
+print("""
+Naive Bayes Classification was successfully implemented.
+
+Preprocessing techniques:
+- missing value handling
+- label encoding
+- feature scaling
+- train-test split
+
+Evaluation metrics:
+- Accuracy
+- Precision
+- Recall
+- F1 Score
+- ROC Curve
+- AUC
+
+were used to evaluate model performance.
+""")

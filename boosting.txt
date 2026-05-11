@@ -1,0 +1,681 @@
+# =========================================================
+# BOOSTING ALGORITHMS
+# SYNTHETIC DATASET VERSION
+# =========================================================
+
+# =========================================================
+# INSTALL LIBRARIES
+# =========================================================
+
+# Uncomment if not installed
+
+# !pip install xgboost
+# !pip install lightgbm
+# !pip install catboost
+
+# =========================================================
+# 1. IMPORT LIBRARIES
+# =========================================================
+
+import numpy as np
+import pandas as pd
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.model_selection import train_test_split
+
+from sklearn.preprocessing import StandardScaler
+
+# boosting models
+from sklearn.ensemble import (
+
+    AdaBoostClassifier,
+
+    GradientBoostingClassifier,
+
+    RandomForestClassifier
+)
+
+# xgboost
+from xgboost import XGBClassifier
+
+# lightgbm
+from lightgbm import LGBMClassifier
+
+# catboost
+from catboost import CatBoostClassifier
+
+# metrics
+from sklearn.metrics import (
+
+    accuracy_score,
+
+    precision_score,
+
+    recall_score,
+
+    f1_score,
+
+    confusion_matrix,
+
+    classification_report
+)
+
+# =========================================================
+# 2. CREATE SYNTHETIC DATASET
+# =========================================================
+
+# ---------------------------------------------------------
+# Example:
+# Customer Churn Prediction
+#
+# Features:
+# Age
+# Salary
+# Years_of_Service
+# Satisfaction
+#
+# Target:
+# Churn
+# ---------------------------------------------------------
+
+np.random.seed(42)
+
+n = 500
+
+age = np.random.randint(20, 60, n)
+
+salary = np.random.randint(20000, 120000, n)
+
+service = np.random.randint(1, 20, n)
+
+satisfaction = np.random.randint(1, 10, n)
+
+churn = []
+
+for i in range(n):
+
+    if satisfaction[i] < 4 and salary[i] < 50000:
+
+        churn.append(1)
+
+    elif service[i] < 3 and satisfaction[i] < 5:
+
+        churn.append(1)
+
+    else:
+
+        churn.append(0)
+
+df = pd.DataFrame({
+
+    "Age": age,
+
+    "Salary": salary,
+
+    "Service": service,
+
+    "Satisfaction": satisfaction,
+
+    "Churn": churn
+})
+
+print("\n===== DATASET =====\n")
+
+print(df.head())
+
+# =========================================================
+# 3. BASIC INFORMATION
+# =========================================================
+
+print("\n===== DATASET INFO =====\n")
+
+print(df.info())
+
+print("\n===== NULL VALUES =====\n")
+
+print(df.isnull().sum())
+
+# =========================================================
+# 4. TARGET DISTRIBUTION
+# =========================================================
+
+plt.figure(figsize=(5,4))
+
+sns.countplot(x='Churn', data=df)
+
+plt.title("Class Distribution")
+
+plt.show()
+
+# =========================================================
+# 5. FEATURES AND TARGET
+# =========================================================
+
+X = df.drop("Churn", axis=1)
+
+y = df["Churn"]
+
+# =========================================================
+# 6. TRAIN TEST SPLIT
+# =========================================================
+
+X_train, X_test, y_train, y_test = train_test_split(
+
+    X,
+    y,
+
+    test_size=0.25,
+
+    random_state=42,
+
+    stratify=y
+)
+
+# =========================================================
+# 7. FEATURE SCALING
+# =========================================================
+
+# ---------------------------------------------------------
+# Scaling improves performance
+# for boosting algorithms
+# ---------------------------------------------------------
+
+scaler = StandardScaler()
+
+X_train = scaler.fit_transform(X_train)
+
+X_test = scaler.transform(X_test)
+
+# =========================================================
+# 8. ADABOOST
+# =========================================================
+
+ada_model = AdaBoostClassifier(
+
+    n_estimators=100,
+
+    random_state=42
+)
+
+ada_model.fit(X_train, y_train)
+
+y_pred_ada = ada_model.predict(X_test)
+
+# =========================================================
+# ADABOOST EVALUATION
+# =========================================================
+
+print("\n===== ADABOOST =====\n")
+
+print("Accuracy :",
+      accuracy_score(y_test, y_pred_ada))
+
+print("Precision :",
+      precision_score(y_test, y_pred_ada))
+
+print("Recall :",
+      recall_score(y_test, y_pred_ada))
+
+print("F1 Score :",
+      f1_score(y_test, y_pred_ada))
+
+# =========================================================
+# CONFUSION MATRIX
+# =========================================================
+
+cm_ada = confusion_matrix(y_test, y_pred_ada)
+
+plt.figure(figsize=(5,4))
+
+sns.heatmap(
+
+    cm_ada,
+
+    annot=True,
+
+    fmt='d',
+
+    cmap='Reds'
+)
+
+plt.title("AdaBoost Confusion Matrix")
+
+plt.show()
+
+# =========================================================
+# ERROR RATE OVER ITERATIONS
+# =========================================================
+
+ada_errors = []
+
+for pred in ada_model.staged_predict(X_test):
+
+    ada_errors.append(
+
+        1 - accuracy_score(y_test, pred)
+    )
+
+plt.figure(figsize=(7,4))
+
+plt.plot(ada_errors)
+
+plt.title("AdaBoost Error Rate")
+
+plt.xlabel("Iterations")
+
+plt.ylabel("Error")
+
+plt.show()
+
+# =========================================================
+# 9. GRADIENT BOOSTING
+# =========================================================
+
+gb_model = GradientBoostingClassifier(
+
+    n_estimators=100,
+
+    random_state=42
+)
+
+gb_model.fit(X_train, y_train)
+
+y_pred_gb = gb_model.predict(X_test)
+
+print("\n===== GRADIENT BOOSTING =====\n")
+
+print("Accuracy :",
+      accuracy_score(y_test, y_pred_gb))
+
+print("Precision :",
+      precision_score(y_test, y_pred_gb))
+
+print("Recall :",
+      recall_score(y_test, y_pred_gb))
+
+print("F1 Score :",
+      f1_score(y_test, y_pred_gb))
+
+# =========================================================
+# GRADIENT BOOST CONFUSION MATRIX
+# =========================================================
+
+cm_gb = confusion_matrix(y_test, y_pred_gb)
+
+plt.figure(figsize=(5,4))
+
+sns.heatmap(
+
+    cm_gb,
+
+    annot=True,
+
+    fmt='d',
+
+    cmap='Blues'
+)
+
+plt.title("Gradient Boosting Confusion Matrix")
+
+plt.show()
+
+# =========================================================
+# TRAINING LOSS
+# =========================================================
+
+plt.figure(figsize=(7,4))
+
+plt.plot(gb_model.train_score_)
+
+plt.title("Gradient Boosting Training Loss")
+
+plt.xlabel("Iterations")
+
+plt.ylabel("Loss")
+
+plt.show()
+
+# =========================================================
+# 10. XGBOOST
+# =========================================================
+
+xgb_model = XGBClassifier(
+
+    use_label_encoder=False,
+
+    eval_metric='logloss',
+
+    random_state=42
+)
+
+xgb_model.fit(X_train, y_train)
+
+y_pred_xgb = xgb_model.predict(X_test)
+
+print("\n===== XGBOOST =====\n")
+
+print("Accuracy :",
+      accuracy_score(y_test, y_pred_xgb))
+
+print("F1 Score :",
+      f1_score(y_test, y_pred_xgb))
+
+# =========================================================
+# XGBOOST CONFUSION MATRIX
+# =========================================================
+
+cm_xgb = confusion_matrix(y_test, y_pred_xgb)
+
+plt.figure(figsize=(5,4))
+
+sns.heatmap(
+
+    cm_xgb,
+
+    annot=True,
+
+    fmt='d',
+
+    cmap='Purples'
+)
+
+plt.title("XGBoost Confusion Matrix")
+
+plt.show()
+
+# =========================================================
+# 11. LIGHTGBM
+# =========================================================
+
+lgbm_model = LGBMClassifier(
+
+    random_state=42
+)
+
+lgbm_model.fit(X_train, y_train)
+
+y_pred_lgbm = lgbm_model.predict(X_test)
+
+print("\n===== LIGHTGBM =====\n")
+
+print("Accuracy :",
+      accuracy_score(y_test, y_pred_lgbm))
+
+print("F1 Score :",
+      f1_score(y_test, y_pred_lgbm))
+
+# =========================================================
+# LIGHTGBM FEATURE IMPORTANCE
+# =========================================================
+
+importance = lgbm_model.feature_importances_
+
+feat_imp = pd.Series(
+
+    importance,
+
+    index=X.columns
+)
+
+plt.figure(figsize=(7,4))
+
+feat_imp.sort_values().plot(kind='barh')
+
+plt.title("LightGBM Feature Importance")
+
+plt.show()
+
+# =========================================================
+# 12. CATBOOST
+# =========================================================
+
+cat_model = CatBoostClassifier(
+
+    iterations=100,
+
+    learning_rate=0.1,
+
+    depth=6,
+
+    verbose=0
+)
+
+cat_model.fit(X_train, y_train)
+
+y_pred_cat = cat_model.predict(X_test)
+
+print("\n===== CATBOOST =====\n")
+
+print("Accuracy :",
+      accuracy_score(y_test, y_pred_cat))
+
+print("Precision :",
+      precision_score(y_test, y_pred_cat))
+
+print("Recall :",
+      recall_score(y_test, y_pred_cat))
+
+print("F1 Score :",
+      f1_score(y_test, y_pred_cat))
+
+# =========================================================
+# CATBOOST CONFUSION MATRIX
+# =========================================================
+
+cm_cat = confusion_matrix(y_test, y_pred_cat)
+
+plt.figure(figsize=(5,4))
+
+sns.heatmap(
+
+    cm_cat,
+
+    annot=True,
+
+    fmt='d',
+
+    cmap='magma'
+)
+
+plt.title("CatBoost Confusion Matrix")
+
+plt.show()
+
+# =========================================================
+# CATBOOST FEATURE IMPORTANCE
+# =========================================================
+
+cat_importance = cat_model.get_feature_importance()
+
+feat_cat = pd.Series(
+
+    cat_importance,
+
+    index=X.columns
+)
+
+plt.figure(figsize=(7,4))
+
+feat_cat.sort_values().plot(kind='barh')
+
+plt.title("CatBoost Feature Importance")
+
+plt.show()
+
+# =========================================================
+# 13. RANDOM FOREST COMPARISON
+# =========================================================
+
+rf_model = RandomForestClassifier(
+
+    n_estimators=100,
+
+    random_state=42
+)
+
+rf_model.fit(X_train, y_train)
+
+y_pred_rf = rf_model.predict(X_test)
+
+print("\n===== RANDOM FOREST =====\n")
+
+print("Accuracy :",
+      accuracy_score(y_test, y_pred_rf))
+
+print("F1 Score :",
+      f1_score(y_test, y_pred_rf))
+
+# =========================================================
+# 14. MODEL COMPARISON
+# =========================================================
+
+models = [
+
+    "AdaBoost",
+
+    "Gradient Boost",
+
+    "XGBoost",
+
+    "LightGBM",
+
+    "CatBoost",
+
+    "Random Forest"
+]
+
+accuracies = [
+
+    accuracy_score(y_test, y_pred_ada),
+
+    accuracy_score(y_test, y_pred_gb),
+
+    accuracy_score(y_test, y_pred_xgb),
+
+    accuracy_score(y_test, y_pred_lgbm),
+
+    accuracy_score(y_test, y_pred_cat),
+
+    accuracy_score(y_test, y_pred_rf)
+]
+
+f1_scores = [
+
+    f1_score(y_test, y_pred_ada),
+
+    f1_score(y_test, y_pred_gb),
+
+    f1_score(y_test, y_pred_xgb),
+
+    f1_score(y_test, y_pred_lgbm),
+
+    f1_score(y_test, y_pred_cat),
+
+    f1_score(y_test, y_pred_rf)
+]
+
+# =========================================================
+# COMPARISON TABLE
+# =========================================================
+
+comparison_df = pd.DataFrame({
+
+    "Model": models,
+
+    "Accuracy": accuracies,
+
+    "F1 Score": f1_scores
+})
+
+print("\n===== MODEL COMPARISON =====\n")
+
+print(comparison_df)
+
+# =========================================================
+# ACCURACY COMPARISON GRAPH
+# =========================================================
+
+plt.figure(figsize=(8,5))
+
+plt.bar(models, accuracies)
+
+plt.ylabel("Accuracy")
+
+plt.title("Boosting Algorithms Comparison")
+
+plt.xticks(rotation=15)
+
+plt.show()
+
+# =========================================================
+# ACCURACY VS F1 SCORE
+# =========================================================
+
+x = np.arange(len(models))
+
+width = 0.35
+
+plt.figure(figsize=(10,5))
+
+plt.bar(
+
+    x - width/2,
+
+    accuracies,
+
+    width,
+
+    label='Accuracy'
+)
+
+plt.bar(
+
+    x + width/2,
+
+    f1_scores,
+
+    width,
+
+    label='F1 Score'
+)
+
+plt.xticks(x, models, rotation=15)
+
+plt.ylabel("Score")
+
+plt.title("Accuracy vs F1 Score")
+
+plt.legend()
+
+plt.show()
+
+# =========================================================
+# 15. CONCLUSION
+# =========================================================
+
+print("\n===== CONCLUSION =====\n")
+
+print("""
+Boosting algorithms were successfully implemented.
+
+Algorithms used:
+- AdaBoost
+- Gradient Boosting
+- XGBoost
+- LightGBM
+- CatBoost
+
+Random Forest was used for comparison.
+
+Evaluation metrics:
+- Accuracy
+- Precision
+- Recall
+- F1 Score
+- Confusion Matrix
+
+Boosting improves performance
+by learning sequentially from errors.
+""")

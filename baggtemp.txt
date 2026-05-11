@@ -1,0 +1,567 @@
+# =========================================================
+# RANDOM FOREST TEMPLATE
+# USE THIS IN ML LAB ESE
+# =========================================================
+
+# =========================================================
+# 1. IMPORT LIBRARIES
+# =========================================================
+
+import pandas as pd
+import numpy as np
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# preprocessing
+from sklearn.preprocessing import (
+
+    LabelEncoder,
+
+    StandardScaler
+)
+
+# train test split
+from sklearn.model_selection import (
+
+    train_test_split,
+
+    cross_val_score
+)
+
+# missing values
+from sklearn.impute import SimpleImputer
+
+# models
+from sklearn.tree import DecisionTreeClassifier
+
+from sklearn.ensemble import (
+
+    RandomForestClassifier,
+
+    BaggingClassifier,
+
+    AdaBoostClassifier
+)
+
+# evaluation metrics
+from sklearn.metrics import (
+
+    accuracy_score,
+
+    precision_score,
+
+    recall_score,
+
+    f1_score,
+
+    confusion_matrix,
+
+    classification_report,
+
+    roc_curve,
+
+    auc
+)
+
+# =========================================================
+# 2. LOAD DATASET
+# =========================================================
+
+# ---------------------------------------------------------
+# CSV FILE
+# ---------------------------------------------------------
+
+# df = pd.read_csv("data.csv")
+
+# ---------------------------------------------------------
+# EXCEL FILE
+# ---------------------------------------------------------
+
+# df = pd.read_excel("data.xlsx")
+
+# ---------------------------------------------------------
+# SAMPLE DATASET
+# ---------------------------------------------------------
+
+data = {
+
+    "Age":[22,25,47,52,46,56,23,24,34,45],
+
+    "Salary":[25000,32000,52000,64000,58000,
+              72000,28000,30000,45000,61000],
+
+    "Experience":[1,2,10,12,9,15,1,2,7,11],
+
+    "Purchased":[
+        "No","No","Yes","Yes","Yes",
+        "Yes","No","No","Yes","Yes"
+    ]
+}
+
+df = pd.DataFrame(data)
+
+print("\n===== DATASET =====\n")
+
+print(df)
+
+# =========================================================
+# 3. BASIC INFORMATION
+# =========================================================
+
+print("\n===== DATASET INFO =====\n")
+
+print(df.info())
+
+print("\n===== NULL VALUES =====\n")
+
+print(df.isnull().sum())
+
+# =========================================================
+# 4. HANDLE NULL VALUES
+# =========================================================
+
+# =========================================================
+# METHOD 1 -> MEAN
+# =========================================================
+#
+# numerical columns
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='mean')
+
+# =========================================================
+# METHOD 2 -> MEDIAN
+# =========================================================
+#
+# for outliers
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='median')
+
+# =========================================================
+# METHOD 3 -> MOST FREQUENT
+# =========================================================
+#
+# categorical columns
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='most_frequent')
+
+# Example:
+# df["Age"] = imputer.fit_transform(df[["Age"]])
+
+# =========================================================
+# 5. HANDLE CATEGORICAL DATA
+# =========================================================
+
+# ---------------------------------------------------------
+# Label Encoding:
+#
+# Male -> 1
+# Female -> 0
+# ---------------------------------------------------------
+
+le = LabelEncoder()
+
+for col in df.columns:
+
+    if df[col].dtype == 'object':
+
+        df[col] = le.fit_transform(df[col])
+
+# =========================================================
+# 6. FEATURES AND TARGET
+# =========================================================
+
+# ---------------------------------------------------------
+# CHANGE TARGET COLUMN IF REQUIRED
+# ---------------------------------------------------------
+
+X = df.drop("Purchased", axis=1)
+
+y = df["Purchased"]
+
+# =========================================================
+# 7. FEATURE SCALING
+# =========================================================
+
+# ---------------------------------------------------------
+# Random Forest does not require scaling
+#
+# But scaling can still be done
+# for comparison with other models
+# ---------------------------------------------------------
+
+# scaler = StandardScaler()
+# X = scaler.fit_transform(X)
+
+# =========================================================
+# 8. TRAIN TEST SPLIT
+# =========================================================
+
+X_train, X_test, y_train, y_test = train_test_split(
+
+    X,
+    y,
+
+    test_size=0.2,
+
+    random_state=42,
+
+    stratify=y
+)
+
+# =========================================================
+# 9. DECISION TREE
+# =========================================================
+
+dt_model = DecisionTreeClassifier(
+
+    random_state=42
+)
+
+dt_model.fit(X_train, y_train)
+
+dt_pred = dt_model.predict(X_test)
+
+dt_accuracy = accuracy_score(
+
+    y_test,
+
+    dt_pred
+)
+
+print("\nDecision Tree Accuracy :",
+      dt_accuracy)
+
+# =========================================================
+# 10. RANDOM FOREST
+# =========================================================
+
+# ---------------------------------------------------------
+# n_estimators:
+# number of trees
+#
+# max_depth:
+# controls tree depth
+# ---------------------------------------------------------
+
+rf_model = RandomForestClassifier(
+
+    n_estimators=100,
+
+    max_depth=5,
+
+    random_state=42
+)
+
+rf_model.fit(X_train, y_train)
+
+rf_pred = rf_model.predict(X_test)
+
+# =========================================================
+# 11. EVALUATION METRICS
+# =========================================================
+
+accuracy = accuracy_score(y_test, rf_pred)
+
+precision = precision_score(y_test, rf_pred)
+
+recall = recall_score(y_test, rf_pred)
+
+f1 = f1_score(y_test, rf_pred)
+
+cm = confusion_matrix(y_test, rf_pred)
+
+print("\n===== RANDOM FOREST RESULTS =====\n")
+
+print("Accuracy :", accuracy)
+
+print("Precision :", precision)
+
+print("Recall :", recall)
+
+print("F1 Score :", f1)
+
+print("\nConfusion Matrix :\n",
+      cm)
+
+# =========================================================
+# CLASSIFICATION REPORT
+# =========================================================
+
+print("\n===== CLASSIFICATION REPORT =====\n")
+
+print(classification_report(y_test, rf_pred))
+
+# =========================================================
+# 12. CROSS VALIDATION
+# =========================================================
+
+cv_scores = cross_val_score(
+
+    rf_model,
+
+    X,
+    y,
+
+    cv=5
+)
+
+print("\nCross Validation Scores :")
+
+print(cv_scores)
+
+print("\nMean CV Score :",
+      cv_scores.mean())
+
+# =========================================================
+# 13. CONFUSION MATRIX
+# =========================================================
+
+plt.figure(figsize=(5,4))
+
+sns.heatmap(
+
+    cm,
+
+    annot=True,
+
+    fmt='d',
+
+    cmap='Greens'
+)
+
+plt.title("Random Forest Confusion Matrix")
+
+plt.xlabel("Predicted")
+
+plt.ylabel("Actual")
+
+plt.show()
+
+# =========================================================
+# 14. ROC CURVE
+# =========================================================
+
+y_prob = rf_model.predict_proba(X_test)[:,1]
+
+fpr, tpr, _ = roc_curve(y_test, y_prob)
+
+roc_auc = auc(fpr, tpr)
+
+plt.figure()
+
+plt.plot(
+
+    fpr,
+
+    tpr,
+
+    label=f"AUC = {roc_auc:.2f}"
+)
+
+plt.plot([0,1], [0,1], linestyle='--')
+
+plt.xlabel("False Positive Rate")
+
+plt.ylabel("True Positive Rate")
+
+plt.title("ROC Curve")
+
+plt.legend()
+
+plt.show()
+
+# =========================================================
+# 15. FEATURE IMPORTANCE
+# =========================================================
+
+importance = rf_model.feature_importances_
+
+feat_imp = pd.Series(
+
+    importance,
+
+    index=X.columns
+)
+
+plt.figure(figsize=(7,4))
+
+feat_imp.sort_values().plot(
+
+    kind='barh'
+)
+
+plt.title("Feature Importance")
+
+plt.show()
+
+# =========================================================
+# 16. RANDOM FOREST PERFORMANCE
+# =========================================================
+
+trees = [10,50,100,200]
+
+scores = []
+
+for t in trees:
+
+    model = RandomForestClassifier(
+
+        n_estimators=t,
+
+        random_state=42
+    )
+
+    model.fit(X_train, y_train)
+
+    pred = model.predict(X_test)
+
+    scores.append(
+
+        accuracy_score(y_test,
+                       pred)
+    )
+
+plt.figure(figsize=(7,5))
+
+plt.plot(
+
+    trees,
+
+    scores,
+
+    marker='o'
+)
+
+plt.xlabel("Number of Trees")
+
+plt.ylabel("Accuracy")
+
+plt.title("Random Forest Performance")
+
+plt.grid(True)
+
+plt.show()
+
+# =========================================================
+# 17. BAGGING
+# =========================================================
+
+bag_model = BaggingClassifier(
+
+    estimator=DecisionTreeClassifier(),
+
+    n_estimators=100,
+
+    random_state=42
+)
+
+bag_model.fit(X_train, y_train)
+
+bag_pred = bag_model.predict(X_test)
+
+bag_accuracy = accuracy_score(
+
+    y_test,
+
+    bag_pred
+)
+
+# =========================================================
+# 18. ADABOOST
+# =========================================================
+
+ada_model = AdaBoostClassifier(
+
+    n_estimators=100,
+
+    learning_rate=0.5,
+
+    random_state=42
+)
+
+ada_model.fit(X_train, y_train)
+
+ada_pred = ada_model.predict(X_test)
+
+ada_accuracy = accuracy_score(
+
+    y_test,
+
+    ada_pred
+)
+
+# =========================================================
+# 19. MODEL COMPARISON
+# =========================================================
+
+models = [
+
+    "Decision Tree",
+
+    "Bagging",
+
+    "Random Forest",
+
+    "AdaBoost"
+]
+
+accuracies = [
+
+    dt_accuracy,
+
+    bag_accuracy,
+
+    accuracy,
+
+    ada_accuracy
+]
+
+plt.figure(figsize=(8,5))
+
+plt.bar(
+
+    models,
+
+    accuracies
+)
+
+plt.ylabel("Accuracy")
+
+plt.title("Ensemble Learning Comparison")
+
+plt.show()
+
+# =========================================================
+# 20. CONCLUSION
+# =========================================================
+
+print("\n===== CONCLUSION =====\n")
+
+print("""
+Random Forest and Ensemble Learning
+were successfully implemented.
+
+Preprocessing techniques:
+- missing value handling
+- encoding
+- train-test split
+
+Ensemble techniques:
+- Bagging
+- Random Forest
+- AdaBoost
+
+Evaluation metrics:
+- Accuracy
+- Precision
+- Recall
+- F1 Score
+- ROC Curve
+- Cross Validation
+
+were used to evaluate performance.
+""")

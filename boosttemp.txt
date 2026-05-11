@@ -1,0 +1,443 @@
+# =========================================================
+# BOOSTING ALGORITHMS TEMPLATE
+# USE THIS IN ML LAB ESE
+# =========================================================
+
+# =========================================================
+# INSTALL LIBRARIES
+# =========================================================
+
+# !pip install xgboost
+# !pip install lightgbm
+# !pip install catboost
+
+# =========================================================
+# 1. IMPORT LIBRARIES
+# =========================================================
+
+import numpy as np
+import pandas as pd
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.model_selection import train_test_split
+
+from sklearn.preprocessing import (
+
+    StandardScaler,
+
+    LabelEncoder
+)
+
+# null value handling
+from sklearn.impute import SimpleImputer
+
+# models
+from sklearn.ensemble import (
+
+    AdaBoostClassifier,
+
+    GradientBoostingClassifier,
+
+    RandomForestClassifier
+)
+
+from xgboost import XGBClassifier
+
+from lightgbm import LGBMClassifier
+
+from catboost import CatBoostClassifier
+
+# evaluation metrics
+from sklearn.metrics import (
+
+    accuracy_score,
+
+    precision_score,
+
+    recall_score,
+
+    f1_score,
+
+    confusion_matrix,
+
+    classification_report,
+
+    roc_curve,
+
+    auc
+)
+
+# =========================================================
+# 2. LOAD DATASET
+# =========================================================
+
+# CSV FILE
+# df = pd.read_csv("data.csv")
+
+# EXCEL FILE
+# df = pd.read_excel("data.xlsx")
+
+# SAMPLE DATASET
+data = {
+
+    "Age":[22,25,47,52,46,56,23,24,34,45],
+
+    "Salary":[25000,32000,52000,64000,58000,
+              72000,28000,30000,45000,61000],
+
+    "Experience":[1,2,10,12,9,15,1,2,7,11],
+
+    "Purchased":[
+        "No","No","Yes","Yes","Yes",
+        "Yes","No","No","Yes","Yes"
+    ]
+}
+
+df = pd.DataFrame(data)
+
+print("\n===== DATASET =====\n")
+
+print(df)
+
+# =========================================================
+# 3. BASIC INFORMATION
+# =========================================================
+
+print("\n===== DATASET INFO =====\n")
+
+print(df.info())
+
+print("\n===== NULL VALUES =====\n")
+
+print(df.isnull().sum())
+
+# =========================================================
+# 4. HANDLE NULL VALUES
+# =========================================================
+
+# ---------------------------------------------------------
+# MEAN
+# numerical columns
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='mean')
+
+# ---------------------------------------------------------
+# MEDIAN
+# for outliers
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='median')
+
+# ---------------------------------------------------------
+# MOST FREQUENT
+# categorical columns
+# ---------------------------------------------------------
+
+# imputer = SimpleImputer(strategy='most_frequent')
+
+# Example:
+# df["Age"] = imputer.fit_transform(df[["Age"]])
+
+# =========================================================
+# 5. HANDLE CATEGORICAL DATA
+# =========================================================
+
+# ---------------------------------------------------------
+# Label Encoding
+# ---------------------------------------------------------
+
+le = LabelEncoder()
+
+for col in df.columns:
+
+    if df[col].dtype == 'object':
+
+        df[col] = le.fit_transform(df[col])
+
+# =========================================================
+# 6. FEATURES AND TARGET
+# =========================================================
+
+# CHANGE TARGET COLUMN IF REQUIRED
+
+X = df.drop("Purchased", axis=1)
+
+y = df["Purchased"]
+
+# =========================================================
+# 7. FEATURE SCALING
+# =========================================================
+
+scaler = StandardScaler()
+
+X = scaler.fit_transform(X)
+
+# =========================================================
+# 8. TRAIN TEST SPLIT
+# =========================================================
+
+X_train, X_test, y_train, y_test = train_test_split(
+
+    X,
+    y,
+
+    test_size=0.25,
+
+    random_state=42,
+
+    stratify=y
+)
+
+# =========================================================
+# 9. ADABOOST
+# =========================================================
+
+ada_model = AdaBoostClassifier(
+
+    n_estimators=100,
+
+    random_state=42
+)
+
+ada_model.fit(X_train, y_train)
+
+y_pred_ada = ada_model.predict(X_test)
+
+# =========================================================
+# 10. GRADIENT BOOSTING
+# =========================================================
+
+gb_model = GradientBoostingClassifier(
+
+    n_estimators=100,
+
+    random_state=42
+)
+
+gb_model.fit(X_train, y_train)
+
+y_pred_gb = gb_model.predict(X_test)
+
+# =========================================================
+# 11. XGBOOST
+# =========================================================
+
+xgb_model = XGBClassifier(
+
+    use_label_encoder=False,
+
+    eval_metric='logloss',
+
+    random_state=42
+)
+
+xgb_model.fit(X_train, y_train)
+
+y_pred_xgb = xgb_model.predict(X_test)
+
+# =========================================================
+# 12. LIGHTGBM
+# =========================================================
+
+lgbm_model = LGBMClassifier(
+
+    random_state=42
+)
+
+lgbm_model.fit(X_train, y_train)
+
+y_pred_lgbm = lgbm_model.predict(X_test)
+
+# =========================================================
+# 13. CATBOOST
+# =========================================================
+
+cat_model = CatBoostClassifier(
+
+    iterations=100,
+
+    verbose=0
+)
+
+cat_model.fit(X_train, y_train)
+
+y_pred_cat = cat_model.predict(X_test)
+
+# =========================================================
+# 14. RANDOM FOREST
+# =========================================================
+
+rf_model = RandomForestClassifier(
+
+    n_estimators=100,
+
+    random_state=42
+)
+
+rf_model.fit(X_train, y_train)
+
+y_pred_rf = rf_model.predict(X_test)
+
+# =========================================================
+# 15. EVALUATION FUNCTION
+# =========================================================
+
+def evaluate_model(name, y_true, y_pred):
+
+    print(f"\n===== {name} =====\n")
+
+    print("Accuracy :",
+          accuracy_score(y_true, y_pred))
+
+    print("Precision :",
+          precision_score(y_true, y_pred))
+
+    print("Recall :",
+          recall_score(y_true, y_pred))
+
+    print("F1 Score :",
+          f1_score(y_true, y_pred))
+
+    cm = confusion_matrix(y_true, y_pred)
+
+    plt.figure(figsize=(5,4))
+
+    sns.heatmap(
+
+        cm,
+
+        annot=True,
+
+        fmt='d',
+
+        cmap='Blues'
+    )
+
+    plt.title(f"{name} Confusion Matrix")
+
+    plt.show()
+
+# =========================================================
+# 16. EVALUATE ALL MODELS
+# =========================================================
+
+evaluate_model("AdaBoost",
+               y_test,
+               y_pred_ada)
+
+evaluate_model("Gradient Boosting",
+               y_test,
+               y_pred_gb)
+
+evaluate_model("XGBoost",
+               y_test,
+               y_pred_xgb)
+
+evaluate_model("LightGBM",
+               y_test,
+               y_pred_lgbm)
+
+evaluate_model("CatBoost",
+               y_test,
+               y_pred_cat)
+
+evaluate_model("Random Forest",
+               y_test,
+               y_pred_rf)
+
+# =========================================================
+# 17. MODEL COMPARISON
+# =========================================================
+
+models = [
+
+    "AdaBoost",
+
+    "Gradient Boost",
+
+    "XGBoost",
+
+    "LightGBM",
+
+    "CatBoost",
+
+    "Random Forest"
+]
+
+accuracies = [
+
+    accuracy_score(y_test, y_pred_ada),
+
+    accuracy_score(y_test, y_pred_gb),
+
+    accuracy_score(y_test, y_pred_xgb),
+
+    accuracy_score(y_test, y_pred_lgbm),
+
+    accuracy_score(y_test, y_pred_cat),
+
+    accuracy_score(y_test, y_pred_rf)
+]
+
+# =========================================================
+# BAR GRAPH
+# =========================================================
+
+plt.figure(figsize=(8,5))
+
+plt.bar(models, accuracies)
+
+plt.ylabel("Accuracy")
+
+plt.title("Boosting Algorithm Comparison")
+
+plt.xticks(rotation=15)
+
+plt.show()
+
+# =========================================================
+# COMPARISON TABLE
+# =========================================================
+
+comparison_df = pd.DataFrame({
+
+    "Model": models,
+
+    "Accuracy": accuracies
+})
+
+print("\n===== MODEL COMPARISON =====\n")
+
+print(comparison_df)
+
+# =========================================================
+# 18. CONCLUSION
+# =========================================================
+
+print("\n===== CONCLUSION =====\n")
+
+print("""
+Boosting algorithms were successfully implemented.
+
+Algorithms used:
+- AdaBoost
+- Gradient Boosting
+- XGBoost
+- LightGBM
+- CatBoost
+
+Bagging model:
+- Random Forest
+
+Evaluation metrics:
+- Accuracy
+- Precision
+- Recall
+- F1 Score
+- Confusion Matrix
+
+were used for evaluation.
+""")
